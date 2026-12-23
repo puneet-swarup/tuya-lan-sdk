@@ -291,7 +291,7 @@ tuya-lan-sdk/
 │   ├── fake_device.py         a working 3.5 device simulator (no hardware needed)
 │   ├── test_roundtrip.py      end-to-end handshake / control / push test
 │   ├── device_console.py      web page + REST API to test on/off on a real plug
-│   └── test_vectors.json      generated vectors
+│   └── gen_vectors.py         generates vectors/wire_vectors.json from tinytuya
 └── assets/                    logo
 ```
 
@@ -301,7 +301,7 @@ Be clear about what has and has not been checked.
 
 **Checked, and reproducible here.** The wire format is implemented twice
 independently — once in `tools/reference_impl.py` and once in each of the C# and
-Kotlin libraries — and the vectors in `docs/05-test-vectors.md` are generated from
+Kotlin libraries — and the vectors in `vectors/wire_vectors.json` are generated from
 the Python implementation. `python3 tools/reference_impl.py --selftest` passes all
 19 of its checks, including a byte-exact match against **Tuya's own published
 cloud signature example**, and against the official discovery key
@@ -365,7 +365,7 @@ cannot decrypt or send control frames.
 | [.NET guide](docs/02-csharp-guide.md) | the C# client in detail |
 | [Android guide](docs/03-android-guide.md) | the Kotlin client in detail |
 | [Cloud API](docs/04-cloud-api.md) | signing, endpoints, regions |
-| [Test vectors](docs/05-test-vectors.md) | known-answer vectors |
+| [Wire vectors](vectors/wire_vectors.json) | known-answer vectors, replayed by both SDKs in CI |
 | [Device console](docs/06-device-console.md) | testing a real plug, REST API |
 | [Publishing](docs/07-publishing.md) | releasing to NuGet and Maven Central |
 
