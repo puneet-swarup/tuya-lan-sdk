@@ -3,7 +3,7 @@
 Every value on this page is produced by `tools/reference_impl.py --emit-vectors`,
 an independent Python implementation of the protocol, and asserted by both the
 C# suite (`csharp/tests/TuyaLan.Tests/VectorTests.cs`) and the Kotlin suite
-(`kotlin/tuya-lan/src/test/kotlin/com/tuyalan/ProtocolVectorTest.kt`). If a port
+(`kotlin/tuya-lan-core/src/test/kotlin/com/tuyalan/ProtocolVectorTest.kt`). If a port
 disagrees with this page, the port is wrong.
 
 ## Shared inputs
@@ -16,7 +16,8 @@ disagrees with this page, the port is wrong.
 | Payload | `{"devId":"eb0123456789abcdefghij","t":1700000000,"dps":{"1":true}}` |
 | Payload hex | `7b226465764964223a226562303132333435363738396162636465666768696a222c2274223a313730303030303030302c22647073223a7b2231223a747275657d7d` |
 
-Payload is 66 bytes, so a 3.5 frame carries 66 bytes of ciphertext.
+Payload is 66 bytes. CONTROL carries the 15-byte version header, so the
+ciphertext is 81 bytes; the no-version-header commands carry 66.
 
 ## CRC-32
 
@@ -29,10 +30,10 @@ expected = 2524178384  (0x9673E7D0)
 ## 3.5 frame — CONTROL, sequence 7, no return code
 
 ```
-00006699000000000007000000070000005e3031323334353637383961621960699e582949ab
-39211286b4eb91c0a2bd405f5282246107fb141610fab2e4d9d58c73a1b6b8ef301af890e141
-a4b900938a107efb4eb841d994321b66c2f0478cd3b3916df1ada9d7c36cc7aeb1e64c210000
-9966
+00006699000000000007000000070000006d303132333435363738396162516c38fb2e602d89
+030377e484daa388b4ec131e23df673946fa134046a0e8bacecf993fbaedebbb644faec7b918
+feab00939a4237e843f353d886385f2487b9189591b12b13fdc466bb000d2b9f2af999a13465
+7804d53382f36628f48e2d438c00009966
 ```
 
 Decodes to: prefix `0x00006699`, reserved 0, sequence 7, command `0x07`,
@@ -44,10 +45,10 @@ Same payload, but with a 4-byte return code inside the ciphertext. The
 length grows to `0x62` = 98 = 12 + (4 + 66) + 16.
 
 ```
-00006699000000000008000000080000006230313233343536373839616262420dfb554249ec
-754a13c6bef8c691a6b9445b5e8e73345ca6101214f6bee89c91c76da1a0abac2210f997e141
-a4b91c81de5021fb10b310ca8c734d2595af4e8394a77454c43d5b3fbe57e279a439fcf618a5
-4ebc00009966
+00006699000000000008000000080000007130313233343536373839616262420dfb1d4e1889
+030377e484daa3f39688761348df20752dfb534a55f7b9becacb9d33b6babee0394baac3b514
+f2ee44d8844221fb00e159d981385f2487a50ac1d1ee2b4df69575a3415b68c875f0964be6dd
+4b96931b092d201d7ca3ba2916b1c2b28200009966
 ```
 
 ## 3.4 frame — CONTROL, sequence 3

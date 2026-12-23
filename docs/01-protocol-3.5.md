@@ -53,12 +53,29 @@ Ports: TCP **6668** for control, UDP **6667** for encrypted announcements, UDP
 
 ### Return code
 
-In a device-to-client data frame the first four decrypted bytes are a big-endian
-return code (0 = success) followed by the JSON body. Client-to-device frames do
-not carry one, and some firmware omits it in replies too, so this library
-auto-detects: if the body already starts with `{` or `[` (or with a `3.x` version
-header) no return code is stripped; otherwise the first four bytes are taken as
-the return code. `RetcodePolicy.Always` / `.Never` override the guess.
+In a device-to-client data frame the first four decrypted bytes are usually a
+big-endian return code (0 = success) followed by the JSON body. Client-to-device
+frames do not carry one by default, and some firmware omits it in replies too, so
+the library decides per frame, in this order:
+
+1. If the first byte is `{` or `[`, there is no return code.
+2. Otherwise, if a `3.x` version header appears at **offset 4**, there is one.
+3. Otherwise there is **no** return code - the four bytes are kept as payload.
+
+The last step is the one to get right: an earlier version of this page said the
+four bytes are taken as a return code by default, which would silently eat the
+first four bytes of every non-JSON reply, including error strings and handshake
+payloads. `RetcodePolicy.Always` / `.Never` override the guess.
+
+One reply defeats the guess entirely: the 3.4/3.5 handshake response carries a
+device nonce whose first byte is random, and some firmware prefixes it with a
+return code anyway. The library accepts both shapes - 48 bytes and 52 bytes - by
+length rather than by inspection.
+
+The 3.3/3.4 frame family decides the same question differently: there the
+ciphertext is always a whole number of 16-byte blocks, so a body that fits only
+with a four-byte prefix must have one. That arithmetic is in the frame codec, not
+here, because it depends on the block cipher.
 
 ## 3. Crypto
 
@@ -209,34 +226,43 @@ as a GCM frame under the discovery key to the subnet broadcast address on **UDP
 
 Local key `"0123456789abcdef"`, nonce `"0123456789ab"`, command CONTROL, sequence
 7, payload
-`{"devId":"eb0123456789abcdefghij","t":1700000000,"dps":{"1":true}}` (66 bytes):
+`{"devId":"eb0123456789abcdefghij","t":1700000000,"dps":{"1":true}}` (66 bytes).
+
+CONTROL is **not** in the no-version-header set, so the 15-byte header
+`"3.5"` followed by 12 zero bytes is prepended to the plaintext before encryption.
+That makes the plaintext 81 bytes, the ciphertext 81 bytes, and the length field
+`12 + 81 + 16 = 109 = 0x6d`:
 
 ```
-00006699 0000 00000007 00000007 0000005e
+00006699 0000 00000007 00000007 0000006d
          ^^^^ ^^^^^^^^ ^^^^^^^^ ^^^^^^^^
-         |    |        |        +-- length 94 = 12 + 66 + 16
+         |    |        |        +-- length 109 = 12 + 81 + 16
          |    |        +----------- command 0x07 CONTROL
          |    +-------------------- sequence 7
          +------------------------- reserved
 303132333435363738396162          <- 12-byte IV, ASCII "0123456789ab"
-1960699e582949ab39211286b4eb91c0  <- 66-byte ciphertext
-  a2bd405f5282246107fb141610fab2e4
-  d9d58c73a1b6b8ef301af890e141a4b9
-  00938a107efb4eb841d994321b66c2f0
-  478c
-d3b3916df1ada9d7c36cc7aeb1e64c21  <- 16-byte GCM tag
+516c38fb2e602d89030377e484daa388
+  b4ec131e23df673946fa134046a0e8ba
+  cecf993fbaedebbb644faec7b918feab
+  00939a4237e843f353d886385f2487b9
+  189591b12b13fdc466bb000d2b9f2af9
+  99
+                                   ^ 81-byte ciphertext
+                                     (15-byte version header + 66-byte payload)
+a134657804d53382f36628f48e2d438c  <- 16-byte GCM tag
 00009966                            <- footer
 ```
 
-Concatenated, that is the 116-byte frame asserted by both test suites:
+Concatenated, that is the 131-byte frame asserted by both test suites:
 
 ```
-00006699000000000007000000070000005e3031323334353637383961621960699e582949ab3921
-1286b4eb91c0a2bd405f5282246107fb141610fab2e4d9d58c73a1b6b8ef301af890e141a4b900938a
-107efb4eb841d994321b66c2f0478cd3b3916df1ada9d7c36cc7aeb1e64c2100009966
+00006699000000000007000000070000006d303132333435363738396162516c38fb2e602d89030377e4
+84daa388b4ec131e23df673946fa134046a0e8bacecf993fbaedebbb644faec7b918feab00939a4237e8
+43f353d886385f2487b9189591b12b13fdc466bb000d2b9f2af999a134657804d53382f36628f48e2d43
+8c00009966
 ```
 
-The exact bytes, including the tag, are in `docs/05-test-vectors.md` and are
+The exact bytes, including the tag, are in `tools/test_vectors.json` and are
 asserted by both test suites.
 
 ## 9. Reference frames for 3.3 / 3.4
