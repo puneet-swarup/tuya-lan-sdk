@@ -47,6 +47,26 @@ are back in step.**
   `docs/05-test-vectors.md`, the vectors now live at
   [vectors/wire_vectors.json](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/vectors/wire_vectors.json).**
 
+## [3.3.1] - 2026-12-23
+
+**3.3.0 shipped without a usable jar. This one has it.**
+
+### Fixed
+- **The release attached an empty AAR and a 22-byte jar.** `:tuya-lan` is a wrapper
+  module with no sources of its own, so the AAR it produced held a manifest and
+  nothing else, and the jar was extracted from that AAR's `classes.jar`. Every release
+  before this one shipped the same empty files. The release now builds the jar from
+  `:tuya-lan-core:jar`, attaches it on its own, and fails if it is under 10 KB or has
+  no `com/tuyalan` classes.
+- **The .NET package was stuck at 3.1.0.** The csproj said 3.1.0 while the tags said
+  3.2.0, so NuGet packed a duplicate and skipped it. Both version declarations are
+  checked against the tag now.
+
+### Changed
+- There is no AAR. The library has no `android.*` imports, so a plain jar is what an
+  Android project consumes; Maven Central already published a jar for that reason. The
+  README says so instead of describing an AAR that never worked.
+
 ## [Unreleased]
 
 ### Added
