@@ -6,6 +6,47 @@ All notable changes to this project are recorded here. The format follows
 
 Releases before 2.0.0 predate this file; `git log` is the record for those.
 
+## [3.3.0] - 2026-12-23
+
+**The two implementations can no longer drift apart silently, and the package versions
+are back in step.**
+
+### Added
+- **A shared wire-vector file both SDKs replay.** `vectors/wire_vectors.json` holds 50
+  byte-level cases - frame packing for 3.3, 3.4 and 3.5, AES/MD5/HMAC primitives,
+  decode round-trips, session-key derivation and 17 malformed frames - whose expected
+  values come from tinytuya and Python's `hashlib`, not from this repository's code.
+- `tools/cross_check.py` checks those values against a second implementation, and the
+  session keys against the `cryptography` package.
+- `tools/check_vectors.py` fails the build on a missing file, an unreadable group, a
+  case with no provenance, a duplicate, or coverage below its floor.
+- `tools/check_links.py` fails the build on a dead relative link, and requires the
+  packaged README to use absolute URLs.
+
+### Changed
+- `docs/01-protocol-3.5.md` weights every claim **AGREED**, **OBSERVED**,
+  **DISAGREED** or **UNKNOWN** instead of presenting observations as facts.
+- The README's links are absolute, because it ships inside the NuGet package and
+  relative links 404 on nuget.org.
+- CI and the release workflow now check that `kotlin/gradle.properties` and the C#
+  csproj declare the same version. They did not: the csproj said 3.1.0 while the tags
+  said 3.2.0, so NuGet had been publishing a duplicate and skipping.
+
+### Fixed
+- The 3.5 worked example in the protocol document was 116 bytes where every
+  implementation produces 131, and claimed to be asserted by tests that assert
+  something else.
+- The return-code rule was written backwards: it said a non-JSON body implies a
+  return code, where all three implementations strip nothing in that case.
+- Two malformed vector cases were byte-identical, so the CRC field was never corrupted
+  by any case.
+
+### Removed
+- `tools/test_vectors.json` and `docs/05-test-vectors.md`. The JSON was read by
+  nothing and the page described it with stale frames. **If you linked to
+  `docs/05-test-vectors.md`, the vectors now live at
+  [vectors/wire_vectors.json](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/vectors/wire_vectors.json).**
+
 ## [Unreleased]
 
 ### Added

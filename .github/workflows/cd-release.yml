@@ -93,19 +93,28 @@ jobs:
         run: |
           tag="${{ github.event.release.tag_name || inputs.tag }}"
           version="${tag#v}"
-          declared=$(grep -E '^VERSION_NAME=' kotlin/gradle.properties | cut -d= -f2)
+          kotlin=$(grep -E '^VERSION_NAME=' kotlin/gradle.properties | cut -d= -f2)
+          dotnet=$(grep -oP '(?<=<Version>)[^<]+' csharp/src/TuyaLan/TuyaLan.csproj | head -1)
 
           echo "tag:      $tag"
           echo "from tag: $version"
-          echo "declared: $declared"
+          echo "kotlin:   $kotlin"
+          echo "dotnet:   $dotnet"
 
-          # Maven Central never allows the same coordinates twice, so publishing a
-          # version that does not match the tag either republishes an old one and
-          # fails, or publishes a version nobody can find. Fail here instead.
-          if [ "$version" != "$declared" ]; then
-            echo "::error::Tag $tag does not match VERSION_NAME=$declared in kotlin/gradle.properties"
-            exit 1
+          # Neither registry allows the same coordinates twice, so a version that does
+          # not match the tag either republishes an old one and fails, or publishes a
+          # version nobody can find. Both are checked here because checking only one
+          # is how NuGet sat at 3.1.0 while the tags said 3.2.0.
+          status=0
+          if [ "$version" != "$kotlin" ]; then
+            echo "::error::Tag $tag does not match VERSION_NAME=$kotlin in kotlin/gradle.properties"
+            status=1
           fi
+          if [ "$version" != "$dotnet" ]; then
+            echo "::error::Tag $tag does not match <Version>$dotnet</Version> in csharp/src/TuyaLan/TuyaLan.csproj"
+            status=1
+          fi
+          exit $status
 
       - name: Publish to Maven Central
         if: startsWith(github.ref, 'refs/tags/')

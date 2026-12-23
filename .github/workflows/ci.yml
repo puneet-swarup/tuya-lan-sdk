@@ -87,6 +87,20 @@ jobs:
       - name: The vector file is real
         run: python3 tools/check_vectors.py
 
+      - name: Every relative link resolves, and the packaged README uses absolute ones
+        run: python3 tools/check_links.py
+
+      - name: The two package versions agree
+        run: |
+          kotlin=$(grep -E '^VERSION_NAME=' kotlin/gradle.properties | cut -d= -f2)
+          dotnet=$(grep -oP '(?<=<Version>)[^<]+' csharp/src/TuyaLan/TuyaLan.csproj | head -1)
+          echo "kotlin: $kotlin  dotnet: $dotnet"
+          if [ "$kotlin" != "$dotnet" ]; then
+            echo "::error::kotlin/gradle.properties says $kotlin and the csproj says $dotnet."
+            echo "The two packages would ship different versions from one tag."
+            exit 1
+          fi
+
       - name: Install the reference implementation
         run: pip install -r tools/requirements.txt tinytuya==1.22.0
 

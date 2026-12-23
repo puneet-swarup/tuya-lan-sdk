@@ -67,7 +67,7 @@ product, a Kotlin desktop app and an Android app:
 **Gradle**
 
 ```kotlin
-implementation("io.github.puneet-swarup:tuya-lan:3.2.0")
+implementation("io.github.puneet-swarup:tuya-lan:3.3.0")
 ```
 
 **Maven**
@@ -76,7 +76,7 @@ implementation("io.github.puneet-swarup:tuya-lan:3.2.0")
 <dependency>
   <groupId>io.github.puneet-swarup</groupId>
   <artifactId>tuya-lan</artifactId>
-  <version>3.2.0</version>
+  <version>3.3.0</version>
 </dependency>
 ```
 
@@ -93,9 +93,9 @@ permissions in its manifest. **Use one or the other, not both.**
 ### Without a build tool
 
 ```bash
-curl -L -O https://repo1.maven.org/maven2/io/github/puneet-swarup/tuya-lan/3.2.0/tuya-lan-3.2.0.jar
-javac -cp tuya-lan-3.2.0.jar:. MyApp.java
-java  -cp tuya-lan-3.2.0.jar:. MyApp
+curl -L -O https://repo1.maven.org/maven2/io/github/puneet-swarup/tuya-lan/3.3.0/tuya-lan-3.3.0.jar
+javac -cp tuya-lan-3.3.0.jar:. MyApp.java
+java  -cp tuya-lan-3.3.0.jar:. MyApp
 ```
 
 You then supply the three dependencies yourself.
@@ -262,7 +262,7 @@ curl -s localhost:8080/api/devices/eb0123456789abcdefghij/switch \
 It speaks 3.3, 3.4 and 3.5, reports the data points the device returns, and
 confirms the switch by reading the state back rather than trusting the
 acknowledgement. Full endpoint list in
-[`docs/06-device-console.md`](docs/06-device-console.md).
+[`docs/06-device-console.md`](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/06-device-console.md).
 
 ## What protocol 3.5 actually is
 
@@ -277,7 +277,7 @@ The payload changes too: 3.4 and 3.5 want
 `{"protocol":5,"t":…,"data":{"dps":{…}}}` for control, not the 3.1–3.3
 `{devId,uid,t,dps}`. Send the old one and the device answers `data format error`
 while queries keep working — the single most confusing failure in this protocol.
-Full details in [`docs/01-protocol-3.5.md`](docs/01-protocol-3.5.md).
+Full details in [`docs/01-protocol-3.5.md`](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/01-protocol-3.5.md).
 
 ## Repository layout
 
@@ -363,24 +363,24 @@ cannot decrypt or send control frames.
 
 | guide | for |
 |---|---|
-| [Protocol 3.5](docs/01-protocol-3.5.md) | the wire format, if you want to check the code against the spec |
-| [.NET guide](docs/02-csharp-guide.md) | the C# client in detail |
-| [Android guide](docs/03-android-guide.md) | the Kotlin client in detail |
-| [Cloud API](docs/04-cloud-api.md) | signing, endpoints, regions |
-| [Wire vectors](vectors/wire_vectors.json) | known-answer vectors, replayed by both SDKs in CI |
-| [Device console](docs/06-device-console.md) | testing a real plug, REST API |
-| [Publishing](docs/07-publishing.md) | releasing to NuGet and Maven Central |
+| [Protocol 3.5](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/01-protocol-3.5.md) | the wire format, if you want to check the code against the spec |
+| [.NET guide](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/02-csharp-guide.md) | the C# client in detail |
+| [Android guide](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/03-android-guide.md) | the Kotlin client in detail |
+| [Cloud API](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/04-cloud-api.md) | signing, endpoints, regions |
+| [Wire vectors](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/vectors/wire_vectors.json) | known-answer vectors, replayed by both SDKs in CI |
+| [Device console](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/06-device-console.md) | testing a real plug, REST API |
+| [Publishing](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/docs/07-publishing.md) | releasing to NuGet and Maven Central |
 
 ## Contributing
 
 Bug reports, firmware quirks and pull requests are welcome — see
-[CONTRIBUTING.md](CONTRIBUTING.md) for how to run the suites and what evidence a
-change needs. Changes are recorded in [CHANGELOG.md](CHANGELOG.md). Please do not
+[CONTRIBUTING.md](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/CONTRIBUTING.md) for how to run the suites and what evidence a
+change needs. Changes are recorded in [CHANGELOG.md](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/CHANGELOG.md). Please do not
 paste local keys or device ids into issues.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/puneet-swarup/tuya-lan-sdk/blob/main/LICENSE).
 
 This is an independent implementation written from the public reverse-engineering
 record; it is not affiliated with or endorsed by Tuya. Use it on hardware you own.
