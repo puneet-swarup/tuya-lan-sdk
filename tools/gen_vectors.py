@@ -139,36 +139,98 @@ cases.append({
 })
 
 # --- round-trip: the oracle reads back what it framed -----------------------
-for name, version, cmd, seq, payload in [
-    ("3.3 round-trip, no header", "3.3", 10, 5, b'{"dpId":[1,2]}'),
-    ("3.3 round-trip, with header", "3.3", 7, 6, b'{"dps":{"1":true}}'),
-]:
-    frame_hex = frame_55aa(version, payload, seq, cmd)
+# One per version, because a decoder tested on 3.3 only says nothing about 3.4 or
+# 3.5 - and those are the two with the session key, the HMAC and the GCM tag.
+ROUNDTRIP_CASES = [
+    ("3.3 round-trip, no version header", "3.3", 10, 5, b'{"dpId":[1,2]}', None),
+    ("3.3 round-trip, with version header", "3.3", 7, 6, b'{"dps":{"1":true}}', None),
+    ("3.3 round-trip, return code present", "3.3", 8, 8, b'{"dps":{"1":true}}', 0),
+    ("3.4 round-trip with HMAC", "3.4", 7, 2, b'{"protocol":5,"data":{"dps":{"1":true}}}', None),
+    ("3.4 round-trip, return code present", "3.4", 8, 3, b'{"dps":{"1":true}}', 0),
+    ("3.5 round-trip with GCM", "3.5", 7, 7, b'{"protocol":5,"data":{"dps":{"1":true}}}', None),
+    ("3.5 round-trip, no version header", "3.5", 10, 4, b"{}", None),
+]
+for name, version, cmd, seq, payload, retcode in ROUNDTRIP_CASES:
+    if version == "3.5":
+        body = prepared(version, cmd, payload)
+        msg = type("M", (), {
+            "prefix": H.PREFIX_6699_VALUE, "seqno": seq, "cmd": cmd,
+            "retcode": retcode, "payload": body, "crc": None,
+            "crc_good": True, "iv": FIXED_IV,
+        })()
+        frame_hex = pack_message(msg, KEY).hex()
+        extra = {"iv_hex": FIXED_IV.hex()}
+    else:
+        body = prepared(version, cmd, payload)
+        ciphertext = AESCipher(KEY).encrypt(body, use_base64=False, pad=True)
+        raw = (struct.pack(">I", retcode) + ciphertext) if retcode is not None else ciphertext
+        msg = type("M", (), {
+            "prefix": H.PREFIX_55AA_VALUE, "seqno": seq, "cmd": cmd,
+            "retcode": None, "payload": raw, "crc": None, "crc_good": True, "iv": None,
+        })()
+        frame_hex = pack_message(msg, KEY if version == "3.4" else None).hex()
+        extra = {}
+
     cases.append({
         "name": name, "group": "roundtrip", "source": "tinytuya",
         "protocol": version, "seq": seq, "cmd": cmd, "key": KEY.decode(),
         "frame_hex": frame_hex,
         "expect_payload_hex": payload.hex(),
         "expect_seq": seq, "expect_cmd": cmd,
-        "expect_version_header": cmd not in NO_VERSION_HEADER,
+        "expect_return_code": retcode,
+        **extra,
     })
 
 # --- malformed: frames the decoder must refuse ------------------------------
-good = bytes.fromhex(frame_55aa("3.3", b"{}", 1, 10))
+# Not just "too short". A decoder that rejects everything passes a file made only of
+# truncated frames, so the list has to include frames that are the right shape with
+# one thing wrong - a flipped CRC, a flipped HMAC, a bad footer - and a couple of
+# cases that must be ACCEPTED, or the negative direction is never tested.
+good_33 = bytes.fromhex(frame_55aa("3.3", b"{}", 1, 10))
+good_34 = bytes.fromhex(frame_55aa("3.4", b"{}", 1, 10, KEY))
+good_35 = bytes.fromhex(frame_6699("3.5", b"{}", 1, 10, KEY))
+
+
+def flip(data: bytes, index: int) -> bytes:
+    out = bytearray(data)
+    out[index] ^= 0xFF
+    return bytes(out)
+
+
 MALFORMED = [
-    ("truncated before the header", good[:8]),
-    ("header only, no body", good[:16]),
-    ("length claims more than is present", good[:12] + struct.pack(">I", 4096) + good[16:]),
-    ("unknown prefix", b"\x00\x00\x00\x00" + good[4:]),
-    ("zero length", good[:12] + struct.pack(">I", 0) + good[16:]),
-    ("length smaller than the trailer", good[:12] + struct.pack(">I", 4) + good[16:]),
+    # shape
+    ("3.3 truncated before the header", "3.3", good_33[:8], True),
+    ("3.3 header only, no body", "3.3", good_33[:16], True),
+    ("3.3 length claims more than is present", "3.3",
+     good_33[:12] + struct.pack(">I", 4096) + good_33[16:], True),
+    ("3.3 unknown prefix", "3.3", b"\x00\x00\x00\x00" + good_33[4:], True),
+    ("3.3 zero length", "3.3", good_33[:12] + struct.pack(">I", 0) + good_33[16:], True),
+    ("3.3 length smaller than the trailer", "3.3",
+     good_33[:12] + struct.pack(">I", 4) + good_33[16:], True),
+    # integrity: the right shape, one field wrong
+    ("3.3 corrupted CRC", "3.3", flip(good_33, 16 + 4), True),
+    ("3.3 bad footer", "3.3", good_33[:-1] + b"\x56", True),
+    ("3.3 corrupted ciphertext", "3.3", flip(good_33, 20), True),
+    ("3.4 corrupted HMAC", "3.4", flip(good_34, len(good_34) - 8), True),
+    ("3.4 bad footer", "3.4", good_34[:-1] + b"\x56", True),
+    ("3.5 corrupted tag", "3.5", flip(good_35, len(good_35) - 8), True),
+    ("3.5 bad footer", "3.5", good_35[:-1] + b"\x67", True),
+    ("3.5 truncated before the tag", "3.5", good_35[:len(good_35) - 20], True),
+    # these must be ACCEPTED: without them, a decoder that rejects everything passes
+    ("3.3 well-formed frame", "3.3", good_33, False),
+    ("3.4 well-formed frame", "3.4", good_34, False),
+    ("3.5 well-formed frame", "3.5", good_35, False),
 ]
-for name, blob in MALFORMED:
-    cases.append({
+
+for name, version, blob, rejected in MALFORMED:
+    entry = {
         "name": name, "group": "malformed", "source": "tinytuya",
-        "protocol": "3.3", "key": KEY.decode(),
-        "frame_hex": blob.hex(), "expect_rejected": True,
-    })
+        "protocol": version, "key": KEY.decode(),
+        "frame_hex": blob.hex(), "expect_rejected": rejected,
+    }
+    if version == "3.5":
+        entry["iv_hex"] = FIXED_IV.hex()
+    cases.append(entry)
 
 out = {
     "version": 1,

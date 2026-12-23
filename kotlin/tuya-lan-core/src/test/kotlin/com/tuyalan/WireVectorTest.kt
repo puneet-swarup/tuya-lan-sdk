@@ -1,6 +1,8 @@
 package com.tuyalan
 
 import com.tuyalan.protocol.TuyaCrypto
+import com.tuyalan.protocol.TuyaCryptoException
+import com.tuyalan.protocol.TuyaProtocolException
 import com.tuyalan.protocol.TuyaFrameCodec
 import com.tuyalan.protocol.TuyaProtocolVersion
 import com.tuyalan.protocol.VersionHeaderMode
@@ -139,6 +141,17 @@ class WireVectorTest {
                 headerMode = VersionHeaderMode.INSIDE_CIPHERTEXT,
             )
 
+            val expectedReturnCode = if (case.isNull("expect_return_code")) {
+                null
+            } else {
+                case.getLong("expect_return_code")
+            }
+            assertEquals(
+                "return code for '${case.getString("name")}'",
+                expectedReturnCode,
+                message.returnCode,
+            )
+
             val name = case.getString("name")
             assertEquals("sequence for '$name'", case.getLong("expect_seq"), message.sequenceNumber)
             assertEquals("command for '$name'", case.getInt("expect_cmd"), message.command)
@@ -157,6 +170,10 @@ class WireVectorTest {
     fun malformedFramesAreRejected() {
         for (case in cases("malformed")) {
             val name = case.getString("name")
+            // Only the two exception types the codec is allowed to throw count as a
+            // rejection. Catching Exception would let an IndexOutOfBoundsException -
+            // the frame being read past its end because a bound check was removed -
+            // masquerade as validation, which is exactly the bug this test is for.
             val rejected = try {
                 TuyaFrameCodec.unpack(
                     version = version(case.getString("protocol")),
@@ -164,13 +181,19 @@ class WireVectorTest {
                     frame = case.getString("frame_hex").unhex(),
                 )
                 false
-            } catch (expected: Exception) {
+            } catch (expected: TuyaProtocolException) {
+                true
+            } catch (expected: TuyaCryptoException) {
                 true
             }
 
-            if (case.getBoolean("expect_rejected")) {
-                assertTrue("'$name' should have been rejected", rejected)
-            }
+            // Both directions. A file of only-must-reject cases cannot tell a strict
+            // decoder from one that rejects everything.
+            assertEquals(
+                "rejection verdict for '$name'",
+                case.getBoolean("expect_rejected"),
+                rejected,
+            )
         }
     }
 }

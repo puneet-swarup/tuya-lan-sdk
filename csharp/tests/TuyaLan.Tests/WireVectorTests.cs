@@ -80,9 +80,10 @@ public class WireVectorTests
                 iv: iv,
                 headerMode: VersionHeaderMode.InsideCiphertext);
 
-            Assert.Equal(
-                testCase.GetProperty("expect_frame_hex").GetString(),
-                Hex(frame));
+            Assert.True(
+                testCase.GetProperty("expect_frame_hex").GetString() == Hex(frame),
+                $"frame for '{testCase.GetProperty("name").GetString()}' does not match: " +
+                $"expected {testCase.GetProperty("expect_frame_hex").GetString()}, got {Hex(frame)}");
         }
     }
 
@@ -145,11 +146,18 @@ public class WireVectorTests
                 RetcodePolicy.Auto,
                 VersionHeaderMode.InsideCiphertext);
 
+            var name = testCase.GetProperty("name").GetString();
             Assert.Equal(testCase.GetProperty("expect_seq").GetUInt32(), message.SequenceNumber);
             Assert.Equal(testCase.GetProperty("expect_cmd").GetUInt32(), message.Command);
-            Assert.Equal(
-                testCase.GetProperty("expect_payload_hex").GetString(),
-                Hex(message.Payload));
+            Assert.True(
+                testCase.GetProperty("expect_payload_hex").GetString() == Hex(message.Payload),
+                $"payload for '{name}' does not match");
+
+            var expectedReturnCode = testCase.TryGetProperty("expect_return_code", out var rc) &&
+                                     rc.ValueKind != JsonValueKind.Null
+                ? rc.GetUInt32()
+                : (uint?)null;
+            Assert.Equal(expectedReturnCode, message.ReturnCode);
         }
     }
 
@@ -159,6 +167,10 @@ public class WireVectorTests
         foreach (var testCase in Cases("malformed"))
         {
             var name = testCase.GetProperty("name").GetString();
+            // Only the two exception types the codec is allowed to throw count as a
+            // rejection. Catching Exception would let an index-out-of-range - the
+            // frame being read past its end because a bound check was removed -
+            // masquerade as validation, which is exactly the bug this test is for.
             var rejected = false;
             try
             {
@@ -167,15 +179,18 @@ public class WireVectorTests
                     System.Text.Encoding.ASCII.GetBytes(testCase.GetProperty("key").GetString()!),
                     Unhex(testCase.GetProperty("frame_hex").GetString()!));
             }
-            catch (Exception)
+            catch (TuyaProtocolException)
+            {
+                rejected = true;
+            }
+            catch (TuyaCryptoException)
             {
                 rejected = true;
             }
 
-            if (testCase.GetProperty("expect_rejected").GetBoolean())
-            {
-                Assert.True(rejected, $"'{name}' should have been rejected");
-            }
+            // Both directions. A file of only-must-reject cases cannot tell a strict
+            // decoder from one that rejects everything.
+            Assert.Equal(testCase.GetProperty("expect_rejected").GetBoolean(), rejected);
         }
     }
 }
