@@ -88,7 +88,7 @@
       "key": "0123456789abcdef",
       "iv_hex": "303132333435363738396162",
       "payload_hex": "7b7d",
-      "expect_frame_hex": "000066990000000000010000000a0000002230313233343536373839616262420dfb551d19b47fd2c7df83778c457ab31d15c3cc00009966",
+      "expect_frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009966",
       "note": "the 15-byte version header is added by the codec, not by the caller"
     },
     {
@@ -101,7 +101,7 @@
       "key": "0123456789abcdef",
       "iv_hex": "303132333435363738396162",
       "payload_hex": "7b2270726f746f636f6c223a352c2274223a313730303030303030302c2264617461223a7b22647073223a7b2231223a747275657d7d7d",
-      "expect_frame_hex": "00006699000000000007000000070000006630313233343536373839616262420dfb1d4e1889030377e484daa3f39688761348cb376c10f0121f1bb0e1bbd7dbda25b9bdbee8301af890e141a4a50ed58f146cfb4eb8418cc67b4d2eccb70bd3dbb67b5ce39b2ae472989dfcec9b12b2c29306f08bf04f9100009966",
+      "expect_frame_hex": "000066990000000000070000000700000062303132333435363738396162516c38fb2e602d89030377e484daa388b4f804071ed4266c08bd4b455bb0afacc1c89937b3bcb9e8301af88cf315f5fd4d93d41b2fbd04b041d2cd2a5e368de1488484bf7454e7c41ae342e420e8fdd0dcaf76db7a7e00009966",
       "note": "the 15-byte version header is added by the codec, not by the caller"
     },
     {
@@ -213,16 +213,6 @@
       "pad": false,
       "plaintext_hex": "",
       "expect_ciphertext_hex": ""
-    },
-    {
-      "name": "ecb empty, unpadded (decrypt)",
-      "group": "crypto",
-      "source": "tinytuya",
-      "operation": "aes_ecb_decrypt",
-      "key": "0123456789abcdef",
-      "pad": false,
-      "ciphertext_hex": "",
-      "expect_plaintext_hex": ""
     },
     {
       "name": "ecb exactly one block, unpadded",

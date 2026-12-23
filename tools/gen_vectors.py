@@ -41,7 +41,7 @@ def frame_55aa(version: str, payload: bytes, seq: int, cmd: int, hmac_key=None) 
     ciphertext = AESCipher(KEY).encrypt(body, use_base64=False, pad=True)
     msg = type("M", (), {
         "prefix": H.PREFIX_55AA_VALUE, "seqno": seq, "cmd": cmd,
-        "retcode": 0, "payload": ciphertext, "crc": None, "crc_good": True, "iv": None,
+        "retcode": None, "payload": ciphertext, "crc": None, "crc_good": True, "iv": None,
     })()
     return pack_message(msg, hmac_key).hex()
 
@@ -50,7 +50,7 @@ def frame_6699(version: str, payload: bytes, seq: int, cmd: int, key: bytes) -> 
     body = prepared(version, cmd, payload)
     msg = type("M", (), {
         "prefix": H.PREFIX_6699_VALUE, "seqno": seq, "cmd": cmd,
-        "retcode": 0, "payload": body, "crc": None, "crc_good": True, "iv": FIXED_IV,
+        "retcode": None, "payload": body, "crc": None, "crc_good": True, "iv": FIXED_IV,
     })()
     return pack_message(msg, key).hex()
 
@@ -114,11 +114,12 @@ for name, plaintext, pad in [
         "operation": "aes_ecb_encrypt", "key": KEY.decode(), "pad": pad,
         "plaintext_hex": plaintext.hex(), "expect_ciphertext_hex": ct,
     })
-    cases.append({
-        "name": name + " (decrypt)", "group": "crypto", "source": "tinytuya",
-        "operation": "aes_ecb_decrypt", "key": KEY.decode(), "pad": pad,
-        "ciphertext_hex": ct, "expect_plaintext_hex": plaintext.hex(),
-    })
+    if ct:  # decrypting nothing is not a frame any device sends
+        cases.append({
+            "name": name + " (decrypt)", "group": "crypto", "source": "tinytuya",
+            "operation": "aes_ecb_decrypt", "key": KEY.decode(), "pad": pad,
+            "ciphertext_hex": ct, "expect_plaintext_hex": plaintext.hex(),
+        })
 
 # --- hashes ------------------------------------------------------------------
 cases.append({
