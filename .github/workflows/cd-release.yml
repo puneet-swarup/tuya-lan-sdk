@@ -138,7 +138,13 @@ jobs:
       - name: Name the artifacts after the tag
         run: |
           tag="${{ github.event.release.tag_name || inputs.tag }}"
-          cp kotlin/tuya-lan-core/build/libs/tuya-lan-core-*.jar "tuya-lan-$tag.jar"
+          # The build produces several jars - the library, its sources, its javadoc.
+          # A glob here passes all of them to cp, which then treats the target as a
+          # directory and fails. Pick the one artifact, by name.
+          jar_path=$(ls kotlin/tuya-lan-core/build/libs/tuya-lan-core-*.jar \
+            | grep -v -- -sources | grep -v -- -javadoc | head -1)
+          echo "using $jar_path"
+          cp "$jar_path" "tuya-lan-$tag.jar"
 
       - name: Check the jar is not empty
         run: |
