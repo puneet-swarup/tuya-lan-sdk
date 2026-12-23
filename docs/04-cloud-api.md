@@ -45,9 +45,10 @@ business APIs  : sign = HMAC-SHA256(client_id + access_token + t + nonce + strin
 Hex-encode and upper-case the digest. `t` is a 13-digit millisecond timestamp,
 `nonce` a UUID.
 
-Both implementations are checked against Tuya's own published example — see
-the cloud signature section of the test suite. If that vector passes, the signing
-code is right.
+Both implementations are checked against Tuya's own published example, in
+`VectorTests.CloudTokenSignMatchesPublishedVector` (C#) and
+`ProtocolVectorTest.cloudTokenSignMatchesPublishedVector` (Kotlin). If that test
+passes, the signing code is right.
 
 ## 3. Required headers
 
@@ -144,4 +145,4 @@ val result = response.optJSONObject("result")
   to the project through the app-account QR flow before they appear.
 * Tuya's cloud SDKs and Postman collection implement the same algorithm; if a
   signature is rejected, compare the `stringToSign` byte for byte against
-  the cloud signature test.
+  `CloudTokenSignMatchesPublishedVector`.

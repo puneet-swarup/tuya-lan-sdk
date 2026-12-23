@@ -207,8 +207,8 @@ for version, derive in (("3.4", reference_impl.derive_session_key_34),
 # one thing wrong - a flipped CRC, a flipped HMAC, a bad footer - and a couple of
 # cases that must be ACCEPTED, or the negative direction is never tested.
 good_33 = bytes.fromhex(frame_55aa("3.3", b"{}", 1, 10))
-good_34 = bytes.fromhex(frame_55aa("3.4", b"{}", 1, 10, KEY))
-good_35 = bytes.fromhex(frame_6699("3.5", b"{}", 1, 10, KEY))
+good_34 = bytes.fromhex(frame_55aa("3.4", b'{"dps":{"1":true}}', 9, 8, KEY))
+good_35 = bytes.fromhex(frame_6699("3.5", b'{"dps":{"1":true}}', 11, 7, KEY))
 
 
 def flip(data: bytes, index: int) -> bytes:
@@ -228,7 +228,7 @@ MALFORMED = [
     ("3.3 length smaller than the trailer", "3.3",
      good_33[:12] + struct.pack(">I", 4) + good_33[16:], True),
     # integrity: the right shape, one field wrong
-    ("3.3 corrupted CRC", "3.3", flip(good_33, 16 + 4), True),
+    ("3.3 corrupted CRC", "3.3", flip(good_33, len(good_33) - 6), True),
     ("3.3 bad footer", "3.3", good_33[:-1] + b"\x56", True),
     ("3.3 corrupted ciphertext", "3.3", flip(good_33, 20), True),
     ("3.4 corrupted HMAC", "3.4", flip(good_34, len(good_34) - 8), True),
@@ -255,12 +255,14 @@ for name, version, blob, rejected in MALFORMED:
 out = {
     "version": 1,
     "description": (
-        "Wire-level cases for the Tuya LAN protocol. Every expected value comes from "
-        "an implementation that is not in this repository: frames from tinytuya, "
-        "hashes from Python's hashlib, AES from tinytuya's AESCipher. A case generated "
-        "from this repository's own code would certify whatever it does, including a "
-        "bug. Payloads are prepared per the protocol: version header prepended unless "
-        "the command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5."
+        "Wire-level cases for the Tuya LAN protocol. Most expected values come from "
+        "implementations outside this repository: frames from tinytuya, hashes from "
+        "Python's hashlib, AES from tinytuya's AESCipher. Two session-key cases come "
+        "from tools/reference_impl.py, which IS in this repository and is therefore "
+        "weaker evidence - it is checked against the cryptography package by "
+        "tools/cross_check.py, and each case records which source it came from. "
+        "Payloads are prepared per the protocol: version header prepended unless the "
+        "command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5."
     ),
     "sources": {
         "tinytuya": "tinytuya 1.22.0 - pack_message / AESCipher",

@@ -10,8 +10,8 @@
    anything else that speaks HTTP.
 
 It speaks protocol 3.3, 3.4 and 3.5 over TCP 6668 using the frame primitives in
-`tools/reference_impl.py` — the same code the SDK's test vectors are generated
-from. No Tuya SDK, no cloud account, no app.
+`tools/reference_impl.py` — the second implementation, which `tools/cross_check.py`
+uses to check the shared vectors. No Tuya SDK, no cloud account, no app.
 
 ## Running it
 

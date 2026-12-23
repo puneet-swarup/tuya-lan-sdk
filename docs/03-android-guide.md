@@ -20,7 +20,7 @@ android/
 
 ```bash
 cd kotlin
-./gradlew :tuya-lan:test          # JVM unit tests (known-answer vectors)
+./gradlew :tuya-lan-core:test     # JVM unit tests (known-answer vectors)
 ./gradlew :sample-app:assembleDebug
 ```
 
@@ -156,8 +156,10 @@ minify the sample app, nothing extra is needed.
 
 ## Unit tests
 
-`./gradlew :tuya-lan:test` runs the same known-answer vectors as the C# suite:
-frame packing, GCM/HMAC tamper rejection, session-key derivation for 3.4 and 3.5,
-CRC-32, incremental frame parsing, DPS parsing and the published Tuya cloud
-signature example. `org.json` is added as a test dependency because the real one
+`./gradlew :tuya-lan-core:test` runs two suites. `WireVectorTest` replays
+`vectors/wire_vectors.json`, the same file the C# suite replays, whose expected values
+come from outside this repository. `ProtocolVectorTest` covers what the wire format
+cannot express: incremental frame parsing, DPS parsing, the cloud signature example and
+the device-option key rules. The `:tuya-lan` module packages the AAR and has no tests
+of its own. `org.json` is added as a test dependency because the real one
 only exists inside the Android framework.

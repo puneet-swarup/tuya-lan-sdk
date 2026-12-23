@@ -25,6 +25,7 @@ def main() -> int:
         data = json.load(f)
 
     checked = 0
+    sessions = 0
     disagreements = []
 
     for case in data["cases"]:
@@ -43,6 +44,7 @@ def main() -> int:
                 produced = AESGCM(key).encrypt(client[:12], xor, None)[:16]
 
             checked += 1
+            sessions += 1
             if produced.hex() != case["expect_session_key_hex"]:
                 disagreements.append(
                     (case["name"], case["expect_session_key_hex"], produced.hex()))
@@ -72,7 +74,13 @@ def main() -> int:
     for name, expected, produced in disagreements:
         print(f"::error::'{name}': tinytuya says {expected}, reference_impl says {produced}")
 
-    print(f"cross-checked {checked} frame vectors against reference_impl")
+    skipped = len(data["cases"]) - checked
+    print(
+        f"cross-checked {checked - sessions} frame and {sessions} session vectors "
+        f"against a second implementation; {skipped} cases (crypto, roundtrip, "
+        "malformed) are not cross-checkable because they exercise the decoder's "
+        "policy choices, where the two implementations are known to differ"
+    )
     if disagreements:
         return 1
     return 0

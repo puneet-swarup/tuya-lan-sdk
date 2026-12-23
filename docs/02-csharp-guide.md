@@ -156,8 +156,15 @@ See `docs/04-cloud-api.md` for signing details and the generic
 
 ## Test project
 
-`dotnet test` runs 20 known-answer tests: frame packing against fixed vectors,
-GCM and HMAC rejection of tampered frames, session-key derivation for both 3.4
-and 3.5, CRC-32, incremental frame parsing, and the published Tuya cloud
-signature example. The expected bytes come from `tools/reference_impl.py`, not
-from this library.
+`dotnet test` runs two kinds of test:
+
+- **`WireVectorTests`** replays `vectors/wire_vectors.json`, the shared file the
+  Kotlin suite also replays. Its expected values come from outside this repository -
+  mostly tinytuya, some from Python's `hashlib` - so a binding that maps a field or a
+  unit wrongly fails here.
+- **`VectorTests`** covers what the wire format cannot express: the incremental frame
+  reader, status parsing in its three shapes, the cloud token signature against Tuya's
+  published example, and the key rules on device options.
+
+Both are needed. The shared vectors pin the bytes; the second suite pins the
+behaviour around them.

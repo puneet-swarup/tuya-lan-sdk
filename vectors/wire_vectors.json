@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Wire-level cases for the Tuya LAN protocol. Every expected value comes from an implementation that is not in this repository: frames from tinytuya, hashes from Python's hashlib, AES from tinytuya's AESCipher. A case generated from this repository's own code would certify whatever it does, including a bug. Payloads are prepared per the protocol: version header prepended unless the command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5.",
+  "description": "Wire-level cases for the Tuya LAN protocol. Most expected values come from implementations outside this repository: frames from tinytuya, hashes from Python's hashlib, AES from tinytuya's AESCipher. Two session-key cases come from tools/reference_impl.py, which IS in this repository and is therefore weaker evidence - it is checked against the cryptography package by tools/cross_check.py, and each case records which source it came from. Payloads are prepared per the protocol: version header prepended unless the command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5.",
   "sources": {
     "tinytuya": "tinytuya 1.22.0 - pack_message / AESCipher",
     "hashlib": "Python 3.12 hashlib / hmac",
@@ -440,7 +440,7 @@
       "source": "tinytuya",
       "protocol": "3.3",
       "key": "0123456789abcdef",
-      "frame_hex": "000055aa000000010000000a00000018cb70ddc2a52a2045b4c13084418a9abb33aec34a0000aa55",
+      "frame_hex": "000055aa000000010000000a00000018cb70ddc25a2a2045b4c13084418a9abb33ae3c4a0000aa55",
       "expect_rejected": true
     },
     {
@@ -467,7 +467,7 @@
       "source": "tinytuya",
       "protocol": "3.4",
       "key": "0123456789abcdef",
-      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c236bb345d0000aa55",
+      "frame_hex": "000055aa0000000900000008000000544490b05d74be9368c24a038cbaeded8e41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f6fea686ee86a940da95fc2cbf4baca6bc4103bce01717a30b5f9237b21080e2330000aa55",
       "expect_rejected": true
     },
     {
@@ -476,7 +476,7 @@
       "source": "tinytuya",
       "protocol": "3.4",
       "key": "0123456789abcdef",
-      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c2c9bb345d0000aa56",
+      "frame_hex": "000055aa0000000900000008000000544490b05d74be9368c24a038cbaeded8e41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f6fea686ee86a940da95fc2cbf4baca6bc4103bce01717a30b5f9237b2ef80e2330000aa56",
       "expect_rejected": true
     },
     {
@@ -485,7 +485,7 @@
       "source": "tinytuya",
       "protocol": "3.5",
       "key": "0123456789abcdef",
-      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb774c872035d00009966",
+      "frame_hex": "0000669900000000000b000000070000003d303132333435363738396162516c38fb2e602d89030377e484daa388b4ec061b48813e2155bd4b0405e7bef386f5a185b5193e91d4e729e8c25fde138700009966",
       "expect_rejected": true,
       "iv_hex": "303132333435363738396162"
     },
@@ -495,7 +495,7 @@
       "source": "tinytuya",
       "protocol": "3.5",
       "key": "0123456789abcdef",
-      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009967",
+      "frame_hex": "0000669900000000000b000000070000003d303132333435363738396162516c38fb2e602d89030377e484daa388b4ec061b48813e2155bd4b0405e7bef386f5a185b5193e91d4e729e8c2a0de138700009967",
       "expect_rejected": true,
       "iv_hex": "303132333435363738396162"
     },
@@ -505,7 +505,7 @@
       "source": "tinytuya",
       "protocol": "3.5",
       "key": "0123456789abcdef",
-      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f",
+      "frame_hex": "0000669900000000000b000000070000003d303132333435363738396162516c38fb2e602d89030377e484daa388b4ec061b48813e2155bd4b0405e7bef386",
       "expect_rejected": true,
       "iv_hex": "303132333435363738396162"
     },
@@ -524,7 +524,7 @@
       "source": "tinytuya",
       "protocol": "3.4",
       "key": "0123456789abcdef",
-      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c2c9bb345d0000aa55",
+      "frame_hex": "000055aa0000000900000008000000544490b05d74be9368c24a038cbaeded8e41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f6fea686ee86a940da95fc2cbf4baca6bc4103bce01717a30b5f9237b2ef80e2330000aa55",
       "expect_rejected": false
     },
     {
@@ -533,7 +533,7 @@
       "source": "tinytuya",
       "protocol": "3.5",
       "key": "0123456789abcdef",
-      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009966",
+      "frame_hex": "0000669900000000000b000000070000003d303132333435363738396162516c38fb2e602d89030377e484daa388b4ec061b48813e2155bd4b0405e7bef386f5a185b5193e91d4e729e8c2a0de138700009966",
       "expect_rejected": false,
       "iv_hex": "303132333435363738396162"
     }
