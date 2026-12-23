@@ -67,6 +67,21 @@ are back in step.**
   Android project consumes; Maven Central already published a jar for that reason. The
   README says so instead of describing an AAR that never worked.
 
+## [3.3.2] - 2026-12-23
+
+**3.3.1 published to Maven but attached no jar. This one has everything.**
+
+### Fixed
+- The release step that copies the jar passed a glob to `cp`. The build produces the
+  library jar plus a sources jar and a javadoc jar, so `cp` received three arguments
+  and read the last as a directory. It failed after the Maven publish had already run,
+  which is why 3.3.1 exists on Central with an empty release page. The artifact is now
+  picked by name.
+
+### Note
+- 3.3.0 and 3.3.1 release pages carried an empty AAR and a 22-byte jar. Both files were
+  removed from 3.3.0; 3.3.1 never got as far as attaching anything. Use this release.
+
 ## [Unreleased]
 
 ### Added
