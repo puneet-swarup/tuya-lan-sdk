@@ -37,12 +37,15 @@ feab00939a4237e843f353d886385f2487b9189591b12b13fdc466bb000d2b9f2af999a13465
 ```
 
 Decodes to: prefix `0x00006699`, reserved 0, sequence 7, command `0x07`,
-length `0x5e` = 94, payload = the JSON above, no return code.
+length `0x6d` = 109 = 12 + (15 + 66) + 16, no return code. The ciphertext is 81
+bytes: the 15-byte `"3.5"` header and the 66-byte payload, GCM-sealed together.
+CONTROL carries the header, which is why the length is not `12 + 66 + 16`.
 
 ## 3.5 frame — STATUS, sequence 8, return code 0
 
-Same payload, but with a 4-byte return code inside the ciphertext. The
-length grows to `0x62` = 98 = 12 + (4 + 66) + 16.
+Same payload, but with a 4-byte return code inside the ciphertext. The length
+grows to `0x71` = 113 = 12 + (4 + 15 + 66) + 16: the return code adds four bytes,
+and the version header is still there.
 
 ```
 00006699000000000008000000080000007130313233343536373839616262420dfb1d4e1889

@@ -1,10 +1,12 @@
 # Tuya LAN protocol 3.5 — wire format reference
 
 This is the specification this SDK implements, written from the public
-reverse-engineering record rather than from any Tuya SDK. Everything here is
-checkable against `tools/reference_impl.py`, which is an independent
-implementation of the same rules and produces the vectors in
-`docs/05-test-vectors.md`.
+reverse-engineering record rather than from any Tuya SDK. Most of it is checkable
+against `tools/reference_impl.py`, which implements the same rules and produces
+the vectors in `docs/05-test-vectors.md` - but not all of it. That script decides
+return codes the way tinytuya does, which is not the way either SDK here does, so
+it is a check on the frame maths and not on the decoder's behaviour. Where the
+three disagree the section says so.
 
 Sources: the TinyTuya `PROTOCOL.md` and its `message_helper` / `header` /
 `command_types` modules, the `localtuya` and `tuya-local` Home Assistant
@@ -13,12 +15,14 @@ integrations, and the protocol notes in the tinytuya discussion thread
 
 ### How much each claim is worth
 
-Every statement here carries one of three weights, and the difference matters:
+Every statement here carries one of four weights, and the difference matters:
 
 - **AGREED** - the Kotlin implementation, the C# implementation and tinytuya all
   do the same thing. Safe to build on.
 - **OBSERVED** - seen on one device or in one library, not corroborated. It may be
   firmware-specific. Treat it as a hint, not a rule.
+- **DISAGREED** - the implementations differ. Not a fact about the protocol, a
+  fact about this repository. Worth knowing before you copy one of them.
 - **UNKNOWN** - not established by anything we have. Do not guess from this page.
 
 An earlier revision of this page stated several OBSERVED things as if they were
@@ -29,9 +33,13 @@ so that cannot happen quietly again.
 
 | Version | Handshake | Frame | Payload crypto | Integrity | Version header |
 |---|---|---|---|---|---|
-| 3.3 | none | `0x000055AA` | AES-128-ECB, static local key | CRC-32 | 15 bytes |
+| 3.3 | none* | `0x000055AA` | AES-128-ECB, static local key | CRC-32 | 15 bytes |
 | 3.4 | 3-message session key | `0x000055AA` | AES-128-ECB, session key | HMAC-SHA256 | 15 bytes, encrypted |
 | **3.5** | **3-message session key** | **`0x00006699`** | **AES-128-GCM, session key** | **GCM tag** | **15 bytes, encrypted** |
+
+\* No handshake is *required* on 3.3: the static local key works for the whole
+session. tinytuya will still negotiate a session if one is offered, so "none" is a
+simplification rather than a prohibition.
 
 3.5 is not backward compatible with 3.4. **OBSERVED:** a 3.5 device refuses a
 3.3/3.4 handshake, and the refusal is indistinguishable from a wrong local key.
@@ -77,8 +85,14 @@ frames do not carry one by default, and some firmware omits it in replies too, s
 the library decides per frame, in this order:
 
 1. If the first byte is `{` or `[`, there is no return code.
-2. Otherwise, if a `3.x` version header appears at **offset 4**, there is one.
-3. Otherwise there is **no** return code - the four bytes are kept as payload.
+2. Otherwise, if byte 4 is `{` or `[`, there **is** one - four bytes of return code
+   followed by a bare JSON body.
+3. Otherwise, if a `3.x` version header appears at **offset 4**, there is one.
+4. Otherwise there is **no** return code - the four bytes are kept as payload.
+
+Step 2 is easy to miss and it matters: a reply of `00000000` followed by
+`{"dps":{...}}` has a zero return code and a JSON body, and without step 2 the
+decoder keeps four zero bytes glued to the front of the JSON.
 
 The last step is the one to get right: an earlier version of this page said the
 four bytes are taken as a return code by default, which would silently eat the
@@ -125,7 +139,10 @@ session_key = AES-128-GCM-Encrypt(key = local_key,
 
 That is: encrypt the XOR with GCM using the first 12 bytes of the client nonce as
 the nonce, and keep the 16-byte ciphertext block (bytes 12..28 of the
-`iv || ciphertext || tag` blob). 3.4 uses the same XOR but derives the key with
+`iv || ciphertext || tag` blob). **AGREED:** the additional authenticated data for
+this one step is **empty** - not the 14-byte frame header that every other 3.5
+frame uses. Getting this wrong derives a different key, and the handshake then
+fails with a tag error that looks like a wrong local key. 3.4 uses the same XOR but derives the key with
 AES-128-**ECB** instead, which yields a different key from the same nonces.
 
 Handshake frames carry no version header (see below).
@@ -135,7 +152,8 @@ Handshake frames carry no version header (see below).
 Most payloads are prefixed with 15 bytes: the ASCII version label (`"3.3"`,
 `"3.4"` or `"3.5"` - whichever the frame is, not always `"3.5"`) followed by 12
 zero bytes. It is **inside** the encryption on 3.4 and 3.5, so it is only visible
-after decryption. On 3.3 it is in the clear, ahead of the ciphertext.
+after decryption. On 3.3 the placement is not settled - see the note below; the
+library's default is inside the ciphertext, the same as 3.4.
 
 It is **not** used for these commands:
 
@@ -150,6 +168,10 @@ It is **not** used for these commands:
 | UPDATEDPS | `0x12` | no |
 | LAN_EXT_STREAM | `0x40` | no |
 | CONTROL / STATUS / everything else | `0x07`, `0x08`, … | **yes** |
+
+REQ_DEVINFO `0x25` is **not** in the exempt set, so by this rule the discovery
+solicitation carries the header. Both SDKs here do that; tinytuya does not. See
+section 7 - it is one of the places the three sources disagree.
 
 **OBSERVED:** some 3.3 firmware takes the header prepended in the clear. The
 `VersionHeaderMode` option exists because of that report; nothing in this
@@ -252,11 +274,19 @@ Newer 3.5 firmware does not broadcast at all. Instead the client sends
 as a GCM frame under the discovery key to the subnet broadcast address on **UDP
 7000**, and the device replies directly to the client on port 7000.
 
-**AGREED:** the solicitation goes out as command `0x00000025` (REQ_DEVINFO) with
-sequence number 1 - hardcoded, not counted, because there is no session to count
-against. The reply comes back on the same command. **UNKNOWN:** the IV the device
-uses for its reply; the client reads it from the frame, so the reply is
-self-describing and the solicitation need not be.
+The command is `0x00000025` (REQ_DEVINFO) and the reply comes back on the same
+command. **DISAGREED:** the sequence number. Both SDKs here send **1**, hardcoded
+rather than counted because there is no session to count against; tinytuya sends
+**0**. Since a device answers both, the field appears not to be checked - but the
+document cannot call it AGREED when two of three sources disagree.
+
+**DISAGREED:** whether the solicitation carries the 15-byte version header. Both
+SDKs here prepend it (REQ_DEVINFO is not in the exempt set); tinytuya does not.
+Again a device answers either way, so this is a compatibility question, not a
+protocol rule - and the one place where copying tinytuya would break our code.
+
+**UNKNOWN:** the IV the device uses for its reply. The client reads it from the
+frame, so the reply is self-describing and the solicitation need not be.
 
 **UNKNOWN:** the discovery frames are the least certain part of this document.
 Neither SDK builds the 3.5 announcement frame in a test, so nothing here is
@@ -266,7 +296,15 @@ comparing it with `tools/reference_impl.py`.
 ## 8. Worked example
 
 Local key `"0123456789abcdef"`, nonce `"0123456789ab"`, command CONTROL, sequence
-7, payload
+7.
+
+**Read this first:** the body below is the 3.1-3.3 shape. A 3.4/3.5 device expects
+the `{"protocol":5,...,"data":{...}}` body from section 6 instead, and has been
+observed rejecting this one with `data format error`. The frame here pins the
+*framing* - header, length, AAD, tag - which is identical whatever the body. The
+frame a real 3.5 device accepts is at the end of this section.
+
+Payload
 `{"devId":"eb0123456789abcdefghij","t":1700000000,"dps":{"1":true}}` (66 bytes).
 
 CONTROL is **not** in the no-version-header set, so the 15-byte header
@@ -306,6 +344,22 @@ Concatenated, that is the 131-byte frame asserted by both test suites:
 The exact bytes, including the tag, are in `tools/test_vectors.json` and are
 asserted by both test suites.
 
+### The body a 3.5 device actually accepts
+
+Same key, same nonce, same command and sequence, with the section 6 body
+`{"protocol":5,"t":1700000000,"data":{"dps":{"1":true}}}` (55 bytes). The plaintext is 70 bytes, so the length field is
+`12 + 70 + 16 = 98 = 0x62` and the frame is 124 bytes:
+
+```
+00006699000000000007000000070000006630313233343536373839616262420dfb1d4e1889030377e4
+84daa3f39688761348cb376c10f0121f1bb0e1bbd7dbda25b9bdbee8301af890e141a4a50ed58f146cfb
+4eb8418cc67b4d2eccb70bd3dbb67b5ce39b2ae472989dfcec9b12b2c29306f08bf04f9100009966
+```
+
+Both frames are valid 3.5 frames. They differ only in what a device will do with
+them, which is the distinction that matters and the one this page got wrong
+before.
+
 ## 9. Reference frames for 3.3 / 3.4
 
 Kept for context because the same library talks to those devices:
@@ -323,9 +377,16 @@ Kept for context because the same library talks to those devices:
 * **3.3:** the CRC-32 (IEEE, zlib polynomial) covers the frame from the prefix up
   to the start of the CRC. **AGREED.**
 * **3.4:** the HMAC-SHA256 covers the frame from the prefix up to the start of the
-  tag, and its key is the **session key** - the same key the payload was encrypted
-  with, not the static local key and not a separate key. **AGREED**, and the one
-  fact a second implementation is most likely to get wrong.
+  tag. Its key is **whatever key the payload was encrypted with** - after the
+  handshake that is the session key, and the static local key only before it.
+  **AGREED**, and the one fact a second implementation is most likely to get
+  wrong: use the active key, not a hardcoded local key.
+
+  The 3.4 vector in `docs/05-test-vectors.md` is sealed with the **local** key,
+  because it exercises the codec without a handshake. It is a codec test, not a
+  frame a 3.4 device would accept after connecting. The rule above is the runtime
+  one; the vector is the unit one; they are not in conflict but they are not the
+  same thing either.
 * The return code, when present, sits in the clear between the length field and
   the ciphertext. **AGREED.**
 * Payloads are PKCS#7 padded AES-128-ECB. **AGREED.**
@@ -339,7 +400,12 @@ that lands on a block boundary:
 - body length divisible by 16, and `body - 4` not divisible by 16: no return code
 - `body - 4` divisible by 16, and body not: a 4-byte return code
 - both divisible: a return code is assumed absent
-- neither: the frame is rejected
+- neither: also assumed absent, and the frame is passed on to be decrypted
+
+That last line is what the code does, not what it ought to do. A frame whose body
+fits neither shape is not rejected at this point; it fails later, when the cipher
+complains about the length. Worth knowing when reading a confusing padding error
+on a 3.3/3.4 device.
 
 **AGREED** between the Kotlin and C# codecs. tinytuya does not do this - it always
 consumes four bytes on the device path - which is why a frame that both SDKs read
