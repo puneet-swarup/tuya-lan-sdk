@@ -67,7 +67,7 @@ product, a Kotlin desktop app and an Android app:
 **Gradle**
 
 ```kotlin
-implementation("io.github.puneet-swarup:tuya-lan:3.3.1")
+implementation("io.github.puneet-swarup:tuya-lan:3.3.2")
 ```
 
 **Maven**
@@ -76,7 +76,7 @@ implementation("io.github.puneet-swarup:tuya-lan:3.3.1")
 <dependency>
   <groupId>io.github.puneet-swarup</groupId>
   <artifactId>tuya-lan</artifactId>
-  <version>3.3.1</version>
+  <version>3.3.2</version>
 </dependency>
 ```
 
@@ -95,9 +95,9 @@ files rather than resolve from Maven.
 ### Without a build tool
 
 ```bash
-curl -L -O https://repo1.maven.org/maven2/io/github/puneet-swarup/tuya-lan/3.3.1/tuya-lan-3.3.1.jar
-javac -cp tuya-lan-3.3.1.jar:. MyApp.java
-java  -cp tuya-lan-3.3.1.jar:. MyApp
+curl -L -O https://repo1.maven.org/maven2/io/github/puneet-swarup/tuya-lan/3.3.2/tuya-lan-3.3.2.jar
+javac -cp tuya-lan-3.3.2.jar:. MyApp.java
+java  -cp tuya-lan-3.3.2.jar:. MyApp
 ```
 
 You then supply the three dependencies yourself.
