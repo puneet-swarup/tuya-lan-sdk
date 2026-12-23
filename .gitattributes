@@ -10,4 +10,3 @@
 *.nupkg  binary
 
 # Generated
-tools/test_vectors.json linguist-generated=true

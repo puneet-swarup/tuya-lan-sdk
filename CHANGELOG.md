@@ -8,6 +8,32 @@ Releases before 2.0.0 predate this file; `git log` is the record for those.
 
 ## [Unreleased]
 
+### Added
+- **A shared wire-vector file that both SDKs replay.** `vectors/wire_vectors.json`
+  holds 50 byte-level cases - frame packing for 3.3, 3.4 and 3.5, AES/MD5/HMAC
+  primitives, decode round-trips, session-key derivation, and 17 malformed frames -
+  whose expected values come from tinytuya and Python's `hashlib`, not from this
+  repository's code. The Kotlin and C# suites both read it, so a binding that maps a
+  field, an enum or a unit wrongly now fails in CI instead of in a release.
+- `tools/cross_check.py` checks those values against a second implementation, and the
+  session keys against the `cryptography` package, so a bug in the oracle itself is
+  not silently encoded as truth.
+- `tools/check_vectors.py` fails the build if the file is missing, unparseable, has a
+  group no suite reads, records no provenance for a case, repeats a case name or frame
+  byte-for-byte, or drops below its per-group coverage floor.
+
+### Changed
+- `docs/01-protocol-3.5.md` now weights every claim **AGREED** (all three
+  implementations agree), **OBSERVED** (one device, uncorroborated), **DISAGREED** (the
+  implementations differ) or **UNKNOWN**. Several statements that were previously
+  presented as fact are OBSERVED, and two worked examples were regenerated.
+
+### Removed
+- `tools/test_vectors.json` and `docs/05-test-vectors.md`. The JSON was read by
+  nothing - its own comment claimed two consumers that did not exist - and the page
+  described it with stale frames. **If you linked to `docs/05-test-vectors.md`, the
+  vectors now live at `vectors/wire_vectors.json`.**
+
 ### Documented
 - Install now leads with the Maven Central coordinate `io.github.puneet-swarup:tuya-lan`, with Gradle and Maven snippets, a Maven Central badge, and the note that the AAR is the same classes packaged for Android — use one or the other.
 - `docs/07-publishing.md` described a `maven-publish` block that did not exist yet. It now documents what is actually wired: the core module, the plugin, the four secrets, and the manual-release step.

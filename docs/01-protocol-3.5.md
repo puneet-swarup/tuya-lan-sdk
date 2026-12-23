@@ -332,7 +332,7 @@ a134657804d53382f36628f48e2d438c  <- 16-byte GCM tag
 00009966                            <- footer
 ```
 
-Concatenated, that is the 131-byte frame asserted by both test suites:
+Concatenated, that is the 131-byte frame:
 
 ```
 00006699000000000007000000070000006d303132333435363738396162516c38fb2e602d89030377e4
@@ -341,24 +341,31 @@ Concatenated, that is the 131-byte frame asserted by both test suites:
 8c00009966
 ```
 
-The exact bytes, including the tag, are in `vectors/wire_vectors.json` and are
-asserted by both test suites.
+This frame is a worked example, not a vector: the cases the suites assert live in
+`vectors/wire_vectors.json` and use their own key, payload and sequence. Regenerate
+that file with `python3 tools/gen_vectors.py` rather than hand-checking these bytes.
 
 ### The body a 3.5 device actually accepts
 
 Same key, same nonce, same command and sequence, with the section 6 body
-`{"protocol":5,"t":1700000000,"data":{"dps":{"1":true}}}` (55 bytes). The plaintext is 70 bytes, so the length field is
-`12 + 70 + 16 = 98 = 0x62` and the frame is 124 bytes:
+`{"protocol":5,"t":1700000000,"data":{"dps":{"1":true}}}` (55 bytes). The
+version header makes the plaintext 70 bytes, so the length field is
+`12 + 70 + 16 = 98 = 0x62` and the frame is 120 bytes:
 
 ```
-00006699000000000007000000070000006630313233343536373839616262420dfb1d4e1889030377e4
-84daa3f39688761348cb376c10f0121f1bb0e1bbd7dbda25b9bdbee8301af890e141a4a50ed58f146cfb
-4eb8418cc67b4d2eccb70bd3dbb67b5ce39b2ae472989dfcec9b12b2c29306f08bf04f9100009966
+000066990000000000070000000700000062303132333435363738396162516c38fb2e602d89030377e4
+84daa388b4f804071ed4266c08bd4b455bb0afacc1c89937b3bcb9e8301af88cf315f5fd4d93d41b2fbd
+04b041d2cd2a5e368de1488484bf7454e7c41ae342e420e8fdd0dcaf76db7a7e00009966
 ```
 
-Both frames are valid 3.5 frames. They differ only in what a device will do with
-them, which is the distinction that matters and the one this page got wrong
-before.
+Both frames are valid 3.5 frames and both carry no return code. They differ only in
+the body, which is the distinction that matters and the one this page got wrong
+before: the first is the 3.1-3.3 shape and a 3.5 device has been observed rejecting
+it, the second is the shape it accepts.
+
+Neither frame is asserted by a test. They are here to be read, and the cases that
+*are* asserted live in `vectors/wire_vectors.json`; if you change one of these, run
+`python3 tools/gen_vectors.py` and compare.
 
 ## 9. Reference frames for 3.3 / 3.4
 

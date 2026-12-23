@@ -68,6 +68,7 @@ def main() -> int:
 
     groups = Counter()
     names = set()
+    frame_bytes = {}
 
     for index, case in enumerate(cases):
         if not isinstance(case, dict):
@@ -113,6 +114,18 @@ def main() -> int:
             lacking = needed - set(case)
             if lacking:
                 return fail(f"{PATH} case '{name}' ({operation}) is missing {sorted(lacking)}")
+
+        # Two cases with identical frame bytes are one case wearing two hats, which
+        # is how "corrupted CRC" and "corrupted ciphertext" ended up flipping the same
+        # byte and testing the same thing twice.
+        blob = case.get("frame_hex") or case.get("expect_frame_hex")
+        if blob:
+            if blob in frame_bytes:
+                return fail(
+                    f"{PATH} cases '{frame_bytes[blob]}' and '{name}' have identical "
+                    "frame bytes - one of them is not testing what its name says"
+                )
+            frame_bytes[blob] = name
 
         # A case whose expectation is missing asserts nothing. An empty hex string
         # is a real value - decrypting a padding block returns zero bytes - so only
