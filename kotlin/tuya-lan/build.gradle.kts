@@ -24,16 +24,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Compile the core's sources into this module too, so the AAR is self-contained.
-    //
-    // Without this the AAR holds a manifest and nothing else - 1212 bytes - because
-    // this module has no sources of its own. An app depending on the Maven coordinates
-    // still worked, since `api` pulls the core transitively, but the AAR attached to
-    // every release was empty, and that is what a reader downloads when they do not
-    // use Gradle.
-    sourceSets.getByName("main") {
-        java.srcDirs("../tuya-lan-core/src/main/kotlin")
-    }
 }
 
 dependencies {
