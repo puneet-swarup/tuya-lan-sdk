@@ -160,6 +160,7 @@ minify the sample app, nothing extra is needed.
 `vectors/wire_vectors.json`, the same file the C# suite replays, whose expected values
 come from outside this repository. `ProtocolVectorTest` covers what the wire format
 cannot express: incremental frame parsing, DPS parsing, the cloud signature example and
-the device-option key rules. The `:tuya-lan` module packages the AAR and has no tests
-of its own. `org.json` is added as a test dependency because the real one
+the device-option key rules. The `:tuya-lan` module exists only so an Android project
+can depend on an Android-library coordinate; it has no sources and no tests, and the
+AAR it produced was empty until 3.3.1, which is why the release ships a jar. `org.json` is added as a test dependency because the real one
 only exists inside the Android framework.

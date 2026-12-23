@@ -23,9 +23,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
 }
 
 dependencies {
     // api, not implementation: every class must reach an app that depends on the AAR.
     api(project(":tuya-lan-core"))
 }
+

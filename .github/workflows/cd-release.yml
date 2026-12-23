@@ -86,7 +86,10 @@ jobs:
         run: |
           cd kotlin
           chmod +x gradlew
-          ./gradlew :tuya-lan:assembleRelease --no-daemon
+          # Only the jar. The AAR came from a wrapper module with no sources and was
+          # empty on every release; the library has no android.* imports, so the jar
+          # is what an Android project consumes anyway.
+          ./gradlew :tuya-lan-core:jar --no-daemon
 
       - name: Check the tag and the version agree
         if: startsWith(github.ref, 'refs/tags/')
@@ -135,16 +138,24 @@ jobs:
       - name: Name the artifacts after the tag
         run: |
           tag="${{ github.event.release.tag_name || inputs.tag }}"
-          cp kotlin/tuya-lan/build/outputs/aar/tuya-lan-release.aar "tuya-lan-$tag.aar"
+          cp kotlin/tuya-lan-core/build/libs/tuya-lan-core-*.jar "tuya-lan-$tag.jar"
 
-          # The jar already exists: an AAR is a zip whose classes.jar is the
-          # compiled library. The code has no android.* imports, so that jar runs
-          # on any JVM - a Java product cannot read an AAR, but it can read this.
-          mkdir -p jarout
-          unzip -o -q "tuya-lan-$tag.aar" classes.jar -d jarout
-          cp jarout/classes.jar "tuya-lan-$tag.jar"
+      - name: Check the jar is not empty
+        run: |
+          tag="${{ github.event.release.tag_name || inputs.tag }}"
+          jar=$(stat -c%s "tuya-lan-$tag.jar")
+          echo "jar: $jar bytes"
 
-      - name: Attach the AAR to the release
-        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" tuya-lan-*.aar tuya-lan-*.jar --clobber
+          # An empty jar was attached to several releases. A release asset that looks
+          # like a library and contains nothing is worse than no asset.
+          if [ "$jar" -lt 10000 ]; then
+            echo "::error::the jar is $jar bytes - it has no classes in it"
+            exit 1
+          fi
+          unzip -l "tuya-lan-$tag.jar" | grep -q "com/tuyalan" || {
+            echo "::error::the jar has no com/tuyalan classes"; exit 1; }
+
+      - name: Attach the jar to the release
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" tuya-lan-*.jar --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

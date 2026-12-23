@@ -84,11 +84,13 @@ That pulls the jar, its POM and its three dependencies — `kotlinx-coroutines-c
 `okhttp` and `org.json` — transitively. Every file is GPG-signed; the public key is
 on `keyserver.ubuntu.com`.
 
-Android gets the same classes from the same coordinate. The `.aar` on the
-[releases page](https://github.com/puneet-swarup/tuya-lan-sdk/releases) exists for
-projects that vendor the file rather than resolve from Maven — it is the same
-code, packaged for the Android Gradle plugin, and carries the three network
-permissions in its manifest. **Use one or the other, not both.**
+Android gets the same classes from the same coordinate. The library has no
+`android.*` imports, so a plain jar is what Android consumes too — there is no AAR,
+and there never was a working one: the module that built it had no sources of its own,
+so the file on earlier releases was a manifest and nothing else. Use the Maven
+coordinate, or the jar attached to the
+[releases page](https://github.com/puneet-swarup/tuya-lan-sdk/releases) if you vendor
+files rather than resolve from Maven.
 
 ### Without a build tool
 
