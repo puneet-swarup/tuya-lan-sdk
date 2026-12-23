@@ -29,3 +29,11 @@ dependencies {
     // api, not implementation: every class must reach an app that depends on the AAR.
     api(project(":tuya-lan-core"))
 }
+
+// Compile the core's sources into this module as well, so the AAR is self-contained.
+//
+// Without this the AAR holds a manifest and nothing else - 1212 bytes - because the
+// module has no sources of its own. An app depending on the Maven coordinates would
+// still work, since `api` pulls the core transitively, but the AAR attached to every
+// release was empty, which is what a reader downloads when they do not use Gradle.
+android.sourceSets["main"].java.srcDir("../tuya-lan-core/src/main/kotlin")

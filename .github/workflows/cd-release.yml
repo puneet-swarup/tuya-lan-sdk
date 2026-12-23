@@ -86,7 +86,8 @@ jobs:
         run: |
           cd kotlin
           chmod +x gradlew
-          ./gradlew :tuya-lan:assembleRelease --no-daemon
+          # :jar for the release asset, :assembleRelease for the AAR.
+          ./gradlew :tuya-lan-core:jar :tuya-lan:assembleRelease --no-daemon
 
       - name: Check the tag and the version agree
         if: startsWith(github.ref, 'refs/tags/')
@@ -137,12 +138,34 @@ jobs:
           tag="${{ github.event.release.tag_name || inputs.tag }}"
           cp kotlin/tuya-lan/build/outputs/aar/tuya-lan-release.aar "tuya-lan-$tag.aar"
 
-          # The jar already exists: an AAR is a zip whose classes.jar is the
-          # compiled library. The code has no android.* imports, so that jar runs
-          # on any JVM - a Java product cannot read an AAR, but it can read this.
-          mkdir -p jarout
-          unzip -o -q "tuya-lan-$tag.aar" classes.jar -d jarout
-          cp jarout/classes.jar "tuya-lan-$tag.jar"
+          # The jar comes from the core module, not from the AAR's classes.jar.
+          # An AAR built from a wrapper module has an empty classes.jar, and the
+          # release shipped a 22-byte jar for several versions because of it.
+          cp kotlin/tuya-lan-core/build/libs/tuya-lan-core-*.jar "tuya-lan-$tag.jar"
+
+      - name: Check the artifacts are not empty
+        run: |
+          tag="${{ github.event.release.tag_name || inputs.tag }}"
+          aar=$(stat -c%s "tuya-lan-$tag.aar")
+          jar=$(stat -c%s "tuya-lan-$tag.jar")
+          echo "aar: $aar bytes, jar: $jar bytes"
+
+          # A wrapper module with no sources produces a 1.2 KB AAR and a 22-byte jar.
+          # Both are attached to the release, so a silent regression here ships an
+          # empty library to everyone who downloads it by hand.
+          if [ "$aar" -lt 10000 ]; then
+            echo "::error::the AAR is $aar bytes - it has no classes in it"
+            exit 1
+          fi
+          if [ "$jar" -lt 10000 ]; then
+            echo "::error::the jar is $jar bytes - it has no classes in it"
+            exit 1
+          fi
+
+          unzip -l "tuya-lan-$tag.aar" | grep -q "classes.jar" || {
+            echo "::error::the AAR has no classes.jar"; exit 1; }
+          unzip -l "tuya-lan-$tag.jar" | grep -q "com/tuyalan" || {
+            echo "::error::the jar has no com/tuyalan classes"; exit 1; }
 
       - name: Attach the AAR to the release
         run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" tuya-lan-*.aar tuya-lan-*.jar --clobber
