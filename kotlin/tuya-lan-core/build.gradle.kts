@@ -40,12 +40,17 @@ tasks.test {
 mavenPublishing {
     coordinates("io.github.puneet-swarup", "tuya-lan", version.toString())
 
-    // Upload, then wait for Central's validation and fail the build if it is
-    // rejected - but do not release: somebody presses Publish on the portal.
-    // Without the validation wait, a deployment that Central refuses still ends
-    // with BUILD SUCCESSFUL and a green run, which is how a broken release looks
-    // healthy.
-    publishToMavenCentral(automaticRelease = false, validateDeployment = true)
+    // Upload, wait for Central's validation, and release - all in the one job.
+    //
+    // This used to be `automaticRelease = false`, which left every version staged
+    // until somebody pressed Publish on the portal. That is how 3.3.1 ended up
+    // published to Central with no artifact on its release page: the upload had
+    // succeeded and nothing else had run. A release that is half-done and reports
+    // success is worse than one that fails.
+    //
+    // `validateDeployment = true` is still needed: without the validation wait, a
+    // deployment Central refuses ends with BUILD SUCCESSFUL and a green run.
+    publishToMavenCentral(automaticRelease = true, validateDeployment = true)
 
     // Central refuses unsigned artefacts.
     signAllPublications()

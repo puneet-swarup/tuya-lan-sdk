@@ -94,7 +94,7 @@ release, and the pipeline does it automatically from then on.
 | coordinates | `io.github.puneet-swarup:tuya-lan`, version from `VERSION_NAME` |
 | POM metadata | name, description, URL, MIT licence, developer, SCM — Central rejects a POM missing any of it |
 | signing | `signAllPublications()`, key from `signingInMemoryKey` + password |
-| release | **manual** — the plugin uploads, Central validates, a human presses Publish on central.sonatype.com |
+| release | **automatic** — the plugin uploads, Central validates, and the deployment is released in the same job |
 
 ### Secrets the workflow needs
 
@@ -112,11 +112,19 @@ plugin reads.
 
 1. Set `VERSION_NAME` in `kotlin/gradle.properties` to the new version.
 2. Tag `v<same version>` and publish the GitHub release.
-3. The workflow refuses to publish if the tag and `VERSION_NAME` disagree —
+3. The workflow refuses to publish if the tag disagrees with either
+   `VERSION_NAME` in `kotlin/gradle.properties` or `<Version>` in the C# csproj —
    Central never allows the same coordinates twice, so a mismatch must fail early.
-4. It uploads, waits for Central's validation, and fails the build if the
-   deployment is rejected.
-5. Press **Publish** in the portal. Sync to Maven Central takes 10–30 minutes.
+   Checking only one of them is how the .NET package sat at 3.1.0 while the tags
+   said 3.2.0.
+4. It uploads, waits for Central's validation, and **releases** the deployment.
+   A rejected deployment fails the build; there is no step where a version is
+   uploaded and left unpublished.
+5. Sync to Maven Central takes 10–30 minutes after the job goes green.
+
+This used to stop after uploading, leaving the release to a human. That is how
+3.3.1 came to exist on Central with nothing on its release page: the upload had
+succeeded, and the rest of the job had not run.
 
 Once published, a version is permanent. A mistake means publishing the next
 version, never re-uploading the same one.
