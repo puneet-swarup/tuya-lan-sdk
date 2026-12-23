@@ -11,6 +11,20 @@ Sources: the TinyTuya `PROTOCOL.md` and its `message_helper` / `header` /
 integrations, and the protocol notes in the tinytuya discussion thread
 "Protocol notes #260".
 
+### How much each claim is worth
+
+Every statement here carries one of three weights, and the difference matters:
+
+- **AGREED** - the Kotlin implementation, the C# implementation and tinytuya all
+  do the same thing. Safe to build on.
+- **OBSERVED** - seen on one device or in one library, not corroborated. It may be
+  firmware-specific. Treat it as a hint, not a rule.
+- **UNKNOWN** - not established by anything we have. Do not guess from this page.
+
+An earlier revision of this page stated several OBSERVED things as if they were
+AGREED, and one worked example that no implementation produced. The weights exist
+so that cannot happen quietly again.
+
 ## 1. Versions at a glance
 
 | Version | Handshake | Frame | Payload crypto | Integrity | Version header |
@@ -19,9 +33,11 @@ integrations, and the protocol notes in the tinytuya discussion thread
 | 3.4 | 3-message session key | `0x000055AA` | AES-128-ECB, session key | HMAC-SHA256 | 15 bytes, encrypted |
 | **3.5** | **3-message session key** | **`0x00006699`** | **AES-128-GCM, session key** | **GCM tag** | **15 bytes, encrypted** |
 
-3.5 is not backward compatible with 3.4. A 3.5 device will fail a 3.3/3.4
-handshake and the failure looks like a bad local key, so always take the version
-from the discovery broadcast instead of assuming.
+3.5 is not backward compatible with 3.4. **OBSERVED:** a 3.5 device refuses a
+3.3/3.4 handshake, and the refusal is indistinguishable from a wrong local key.
+No source in this repository proves that for every firmware, so treat it as a
+reason to take the version from the discovery broadcast rather than as a fact
+about the protocol.
 
 Ports: TCP **6668** for control, UDP **6667** for encrypted announcements, UDP
 **7000** for app-style discovery and 3.5 solicitation, UDP **6666** for plaintext
@@ -49,6 +65,8 @@ Ports: TCP **6668** for control, UDP **6667** for encrypted announcements, UDP
 * The associated data authenticated (but not encrypted) by GCM is the 14 bytes
   after the prefix: `reserved(2) || sequence(4) || command(4) || length(4)`.
 * The payload is not padded — GCM is a stream mode.
+* The 3.5 header is 18 bytes: prefix(4) || reserved(2) || sequence(4) ||
+  command(4) || length(4). The reserved field is always zero.
 * All integers are big-endian.
 
 ### Return code
@@ -114,9 +132,10 @@ Handshake frames carry no version header (see below).
 
 ## 4. The 15-byte version header
 
-Most payloads are prefixed with 15 bytes: the ASCII version (`"3.5"`) followed by
-12 zero bytes. It is **inside** the encryption on 3.4 and 3.5, so it is only
-visible after decryption.
+Most payloads are prefixed with 15 bytes: the ASCII version label (`"3.3"`,
+`"3.4"` or `"3.5"` - whichever the frame is, not always `"3.5"`) followed by 12
+zero bytes. It is **inside** the encryption on 3.4 and 3.5, so it is only visible
+after decryption. On 3.3 it is in the clear, ahead of the ciphertext.
 
 It is **not** used for these commands:
 
@@ -132,9 +151,18 @@ It is **not** used for these commands:
 | LAN_EXT_STREAM | `0x40` | no |
 | CONTROL / STATUS / everything else | `0x07`, `0x08`, … | **yes** |
 
-Older 3.3 firmware has been observed with the header prepended in the clear
-instead of encrypted. That is why `VersionHeaderMode` exists; 3.5 has no such
-ambiguity.
+**OBSERVED:** some 3.3 firmware takes the header prepended in the clear. The
+`VersionHeaderMode` option exists because of that report; nothing in this
+repository proves which firmware does which. **UNKNOWN:** how to tell the two
+layouts apart from the bytes alone. If a 3.3 device answers with a decryption
+error on a command that carries a header, try the other placement.
+
+3.5 has no such ambiguity: the 6699 packer takes no header-placement parameter at
+all, so the header is always inside the ciphertext.
+
+`VersionHeaderMode` and `RetcodePolicy` are this library's knobs. They are not
+part of the protocol. An implementation in another language needs the rule, not
+the enum.
 
 ## 5. Commands
 
@@ -176,11 +204,13 @@ points move inside `data`, and a `protocol` number is added:
 {"protocol":5,"t":1700000000,"data":{"dps":{"1":true}}}
 ```
 
-This is not cosmetic. A 3.5 plug tested against this library answered the legacy
-body with `data format error` and never changed the data point, while queries
-kept working - so a wrong body looks like a dead control path rather than a
-rejected one. `TuyaDeviceOptions.ProtocolNumber` / `TuyaDeviceOptions.protocolNumber`
-controls the `protocol` value (5 on the devices tested; some firmware reports 4).
+This is not cosmetic. **OBSERVED:** one 3.5 plug answered the legacy body with
+`data format error` and never changed the data point, while queries kept working -
+so a wrong body looks like a dead control path rather than a rejected one.
+`TuyaDeviceOptions.ProtocolNumber` / `TuyaDeviceOptions.protocolNumber` sets the
+`protocol` value; it defaults to 5. **OBSERVED:** some firmware reports 4.
+**UNKNOWN:** whether the value is per-device, per-firmware or per-category. Read it
+from the device if it offers one.
 A device that cannot use a control frame usually says so in a short plain-text
 reply rather than failing silently, so both clients now raise
 `TuyaProtocolException` when a control reply is an error string.
@@ -221,6 +251,17 @@ Newer 3.5 firmware does not broadcast at all. Instead the client sends
 
 as a GCM frame under the discovery key to the subnet broadcast address on **UDP
 7000**, and the device replies directly to the client on port 7000.
+
+**AGREED:** the solicitation goes out as command `0x00000025` (REQ_DEVINFO) with
+sequence number 1 - hardcoded, not counted, because there is no session to count
+against. The reply comes back on the same command. **UNKNOWN:** the IV the device
+uses for its reply; the client reads it from the frame, so the reply is
+self-describing and the solicitation need not be.
+
+**UNKNOWN:** the discovery frames are the least certain part of this document.
+Neither SDK builds the 3.5 announcement frame in a test, so nothing here is
+pinned by a vector. If discovery breaks, start by capturing the broadcast and
+comparing it with `tools/reference_impl.py`.
 
 ## 8. Worked example
 
@@ -273,14 +314,60 @@ Kept for context because the same library talks to those devices:
 3.3/3.4:  000055aa | seq(4) | cmd(4) | length(4) | [retcode(4)] | ciphertext | trailer | 0000aa55
 ```
 
+* Header is 16 bytes; the whole frame is `16 + length`. **AGREED** across Kotlin,
+  C# and tinytuya.
 * `length` counts everything after the length field, including the trailer.
+  **AGREED.**
 * Trailer is CRC-32 + footer (8 bytes) on 3.3, HMAC-SHA256 + footer (36 bytes) on
-  3.4. The HMAC covers everything from the prefix up to the start of the HMAC.
+  3.4. **AGREED.**
+* **3.3:** the CRC-32 (IEEE, zlib polynomial) covers the frame from the prefix up
+  to the start of the CRC. **AGREED.**
+* **3.4:** the HMAC-SHA256 covers the frame from the prefix up to the start of the
+  tag, and its key is the **session key** - the same key the payload was encrypted
+  with, not the static local key and not a separate key. **AGREED**, and the one
+  fact a second implementation is most likely to get wrong.
 * The return code, when present, sits in the clear between the length field and
-  the ciphertext.
-* Payloads are PKCS#7 padded AES-128-ECB.
+  the ciphertext. **AGREED.**
+* Payloads are PKCS#7 padded AES-128-ECB. **AGREED.**
 
-## 10. What this document does not cover
+### How 3.3/3.4 decides whether a return code is present
+
+Not by sniffing the first byte. On this frame family the ciphertext is always a
+whole number of 16-byte blocks, so the decoder tries both shapes and keeps the one
+that lands on a block boundary:
+
+- body length divisible by 16, and `body - 4` not divisible by 16: no return code
+- `body - 4` divisible by 16, and body not: a 4-byte return code
+- both divisible: a return code is assumed absent
+- neither: the frame is rejected
+
+**AGREED** between the Kotlin and C# codecs. tinytuya does not do this - it always
+consumes four bytes on the device path - which is why a frame that both SDKs read
+correctly can confuse it, and vice versa. If a 3.3/3.4 reply decodes to garbage in
+one implementation and not the other, this is the first thing to check.
+
+## 10. Which vector file is authoritative
+
+Two exist on this branch, and that is one too many. Be clear about which is which:
+
+| file | generated by | status |
+|---|---|---|
+| `tools/test_vectors.json` | `tools/reference_impl.py --emit-vectors`, in this repository | current; matches `docs/05-test-vectors.md` |
+| `vectors/wire_vectors.json` | `tinytuya` and Python's `hashlib`, outside this repository | proposed replacement |
+
+The second has a weaker provenance claim in one sense - it was produced by a
+script rather than by the repository's own reference implementation - and a
+stronger one in another: `tools/reference_impl.py` is code in this repository,
+written by the same author as the two SDKs, so a mistake in its understanding of
+the protocol would appear in the vectors as though it were truth. tinytuya is
+written by other people and deployed against real devices by a large user base.
+
+Until one file has a consumer in CI, neither enforces anything. The plan is that
+`vectors/wire_vectors.json` becomes the single file, that both test suites read
+it, and that `tools/test_vectors.json` is deleted rather than left to drift
+alongside it.
+
+## 11. What this document does not cover
 
 * Zigbee sub-device specifics beyond the `cid` field.
 * `LAN_EXT_STREAM` sub-protocols for gateways.
