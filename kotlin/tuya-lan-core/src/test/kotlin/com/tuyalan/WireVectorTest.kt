@@ -140,7 +140,9 @@ class WireVectorTest {
                 version = version(case.getString("protocol")),
                 localKey = case.getString("key").toByteArray(),
             )
-            session.deriveSessionKey(
+            // deriveSessionKey returns the key; it does not install it. Installing is
+            // a separate step the handshake takes once both sides have agreed.
+            val derived = session.deriveSessionKey(
                 case.getString("client_nonce_hex").unhex(),
                 case.getString("device_nonce_hex").unhex(),
             )
@@ -148,7 +150,7 @@ class WireVectorTest {
             assertEquals(
                 "session key for '$name'",
                 case.getString("expect_session_key_hex"),
-                session.activeKey.hex(),
+                derived.hex(),
             )
         }
     }

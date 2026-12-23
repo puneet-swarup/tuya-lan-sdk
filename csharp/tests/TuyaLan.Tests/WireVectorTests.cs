@@ -144,12 +144,13 @@ public class WireVectorTests
                 Version(testCase.GetProperty("protocol").GetString()!),
                 System.Text.Encoding.ASCII.GetBytes(testCase.GetProperty("key").GetString()!));
 
-            session.DeriveSessionKey(
+            // DeriveSessionKey returns the key; it does not install it.
+            var derived = session.DeriveSessionKey(
                 Unhex(testCase.GetProperty("client_nonce_hex").GetString()!),
                 Unhex(testCase.GetProperty("device_nonce_hex").GetString()!));
 
             Assert.True(
-                testCase.GetProperty("expect_session_key_hex").GetString() == Hex(session.ActiveKey),
+                testCase.GetProperty("expect_session_key_hex").GetString() == Hex(derived),
                 $"session key for '{name}' does not match");
         }
     }
