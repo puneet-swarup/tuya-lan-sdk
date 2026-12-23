@@ -82,6 +82,17 @@ are back in step.**
 - 3.3.0 and 3.3.1 release pages carried an empty AAR and a 22-byte jar. Both files were
   removed from 3.3.0; 3.3.1 never got as far as attaching anything. Use this release.
 
+## [3.3.3] - 2026-12-23
+
+**Maven Central releases are automatic now.**
+
+### Changed
+- `publishToMavenCentral(automaticRelease = true)`. The pipeline used to upload and
+  leave the deployment staged until somebody pressed Publish on the portal, which is
+  how 3.3.1 came to exist on Central with an empty release page: the upload had
+  succeeded and the rest of the job had not run. A release is now one thing or nothing.
+- `docs/07-publishing.md` describes what the pipeline does instead of a manual step.
+
 ## [Unreleased]
 
 ### Added
