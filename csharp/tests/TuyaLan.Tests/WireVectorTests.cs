@@ -135,6 +135,26 @@ public class WireVectorTests
     }
 
     [Fact]
+    public void SessionKeysMatchTheVectors()
+    {
+        foreach (var testCase in Cases("session"))
+        {
+            var name = testCase.GetProperty("name").GetString();
+            var session = new TuyaSession(
+                Version(testCase.GetProperty("protocol").GetString()!),
+                System.Text.Encoding.ASCII.GetBytes(testCase.GetProperty("key").GetString()!));
+
+            session.DeriveSessionKey(
+                Unhex(testCase.GetProperty("client_nonce_hex").GetString()!),
+                Unhex(testCase.GetProperty("device_nonce_hex").GetString()!));
+
+            Assert.True(
+                testCase.GetProperty("expect_session_key_hex").GetString() == Hex(session.ActiveKey),
+                $"session key for '{name}' does not match");
+        }
+    }
+
+    [Fact]
     public void FramesRoundTripBackToTheirPayload()
     {
         foreach (var testCase in Cases("roundtrip"))

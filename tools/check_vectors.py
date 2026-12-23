@@ -22,6 +22,7 @@ MINIMUM_CASES = {
     "frame": 8,
     "crypto": 16,
     "roundtrip": 7,
+    "session": 2,
     "malformed": 17,
 }
 
@@ -30,6 +31,8 @@ REQUIRED_FIELDS = {
     "frame": {"protocol", "seq", "cmd", "key", "payload_hex", "expect_frame_hex"},
     "crypto": {"operation"},
     "roundtrip": {"protocol", "seq", "cmd", "key", "frame_hex", "expect_payload_hex"},
+    "session": {"protocol", "key", "client_nonce_hex", "device_nonce_hex",
+                "expect_session_key_hex"},
     "malformed": {"protocol", "key", "frame_hex", "expect_rejected"},
 }
 

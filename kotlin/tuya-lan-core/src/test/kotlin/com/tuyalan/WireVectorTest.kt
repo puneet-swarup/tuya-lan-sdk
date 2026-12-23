@@ -5,6 +5,7 @@ package com.tuyalan
 import com.tuyalan.protocol.TuyaCrypto
 import com.tuyalan.protocol.TuyaFrameCodec
 import com.tuyalan.protocol.TuyaProtocolVersion
+import com.tuyalan.protocol.TuyaSession
 import com.tuyalan.protocol.VersionHeaderMode
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -128,6 +129,27 @@ class WireVectorTest {
 
                 else -> fail("unknown operation in '$name'")
             }
+        }
+    }
+
+    @Test
+    fun sessionKeysMatchTheVectors() {
+        for (case in cases("session")) {
+            val name = case.getString("name")
+            val session = TuyaSession(
+                version = version(case.getString("protocol")),
+                localKey = case.getString("key").toByteArray(),
+            )
+            session.deriveSessionKey(
+                case.getString("client_nonce_hex").unhex(),
+                case.getString("device_nonce_hex").unhex(),
+            )
+
+            assertEquals(
+                "session key for '$name'",
+                case.getString("expect_session_key_hex"),
+                session.activeKey.hex(),
+            )
         }
     }
 

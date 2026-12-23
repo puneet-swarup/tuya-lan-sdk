@@ -3,7 +3,8 @@
   "description": "Wire-level cases for the Tuya LAN protocol. Every expected value comes from an implementation that is not in this repository: frames from tinytuya, hashes from Python's hashlib, AES from tinytuya's AESCipher. A case generated from this repository's own code would certify whatever it does, including a bug. Payloads are prepared per the protocol: version header prepended unless the command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5.",
   "sources": {
     "tinytuya": "tinytuya 1.22.0 - pack_message / AESCipher",
-    "hashlib": "Python 3.12 hashlib / hmac"
+    "hashlib": "Python 3.12 hashlib / hmac",
+    "reference_impl": "tools/reference_impl.py - a second, independently written implementation. Weaker evidence than tinytuya for the same reason the tinytuya-derived cases are weak, but a disagreement between the two would be a red flag."
   },
   "cases": [
     {
@@ -358,6 +359,26 @@
       "expect_cmd": 10,
       "expect_return_code": null,
       "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.4 session key derivation",
+      "group": "session",
+      "source": "reference_impl",
+      "protocol": "3.4",
+      "key": "0123456789abcdef",
+      "client_nonce_hex": "00112233445566778899aabbccddeeff",
+      "device_nonce_hex": "ffeeddccbbaa99887766554433221100",
+      "expect_session_key_hex": "31e27f7c3b91dc3173ef57bf4f693ceb"
+    },
+    {
+      "name": "3.5 session key derivation",
+      "group": "session",
+      "source": "reference_impl",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "client_nonce_hex": "00112233445566778899aabbccddeeff",
+      "device_nonce_hex": "ffeeddccbbaa99887766554433221100",
+      "expect_session_key_hex": "c853f7c07fbaba8f40202692afd43584"
     },
     {
       "name": "3.3 truncated before the header",

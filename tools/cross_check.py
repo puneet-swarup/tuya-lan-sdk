@@ -14,6 +14,8 @@ import json
 import sys
 
 import reference_impl as ref
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from tinytuya.core.crypto_helper import AESCipher
 
 PATH = "vectors/wire_vectors.json"
 
@@ -26,6 +28,26 @@ def main() -> int:
     disagreements = []
 
     for case in data["cases"]:
+        if case["group"] == "session":
+            # Confirm the repository's derivation against the cryptography library,
+            # not against reference_impl alone - a key derived twice by the same code
+            # is not evidence.
+            key = case["key"].encode()
+            client = bytes.fromhex(case["client_nonce_hex"])
+            device = bytes.fromhex(case["device_nonce_hex"])
+            xor = bytes(a ^ b for a, b in zip(client, device))
+
+            if case["protocol"] == "3.4":
+                produced = AESCipher(key).encrypt(xor, use_base64=False, pad=False)
+            else:
+                produced = AESGCM(key).encrypt(client[:12], xor, None)[:16]
+
+            checked += 1
+            if produced.hex() != case["expect_session_key_hex"]:
+                disagreements.append(
+                    (case["name"], case["expect_session_key_hex"], produced.hex()))
+            continue
+
         if case["group"] != "frame":
             continue
         key = case["key"].encode()

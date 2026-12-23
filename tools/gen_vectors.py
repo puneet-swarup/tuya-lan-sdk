@@ -11,7 +11,10 @@ The payload is prepared the way the protocol requires before framing:
   - 3.3 and 3.4 payloads are AES-128-ECB encrypted with PKCS#7
   - 3.5 payloads are encrypted by the 0x6699 packer itself (AES-GCM)
 """
-import binascii, hashlib, hmac, json, struct, sys
+import binascii, hashlib, hmac, json, os, struct, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+import reference_impl
 
 from tinytuya.core import header as H
 from tinytuya.core.message_helper import pack_message
@@ -181,6 +184,23 @@ for name, version, cmd, seq, payload, retcode in ROUNDTRIP_CASES:
         **extra,
     })
 
+# --- session key derivation, 3.4 and 3.5 ------------------------------------
+# These two are the trap the protocol sets: the same two nonces produce different
+# keys depending on the version, because one uses ECB and the other GCM.
+CLIENT_NONCE = bytes.fromhex("00112233445566778899aabbccddeeff")
+DEVICE_NONCE = bytes.fromhex("ffeeddccbbaa99887766554433221100")
+
+for version, derive in (("3.4", reference_impl.derive_session_key_34),
+                        ("3.5", reference_impl.derive_session_key_35)):
+    cases.append({
+        "name": f"{version} session key derivation", "group": "session",
+        "source": "reference_impl",
+        "protocol": version, "key": KEY.decode(),
+        "client_nonce_hex": CLIENT_NONCE.hex(),
+        "device_nonce_hex": DEVICE_NONCE.hex(),
+        "expect_session_key_hex": derive(KEY, CLIENT_NONCE, DEVICE_NONCE).hex(),
+    })
+
 # --- malformed: frames the decoder must refuse ------------------------------
 # Not just "too short". A decoder that rejects everything passes a file made only of
 # truncated frames, so the list has to include frames that are the right shape with
@@ -245,6 +265,10 @@ out = {
     "sources": {
         "tinytuya": "tinytuya 1.22.0 - pack_message / AESCipher",
         "hashlib": "Python 3.12 hashlib / hmac",
+        "reference_impl": "tools/reference_impl.py - a second, independently written "
+                          "implementation. Weaker evidence than tinytuya for the same "
+                          "reason the tinytuya-derived cases are weak, but a "
+                          "disagreement between the two would be a red flag.",
     },
     "cases": cases,
 }
