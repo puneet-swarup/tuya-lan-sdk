@@ -31,7 +31,9 @@ android {
     // still worked, since `api` pulls the core transitively, but the AAR attached to
     // every release was empty, and that is what a reader downloads when they do not
     // use Gradle.
-    sourceSets["main"].java.srcDir("../tuya-lan-core/src/main/kotlin")
+    sourceSets.getByName("main") {
+        java.srcDirs("../tuya-lan-core/src/main/kotlin")
+    }
 }
 
 dependencies {
