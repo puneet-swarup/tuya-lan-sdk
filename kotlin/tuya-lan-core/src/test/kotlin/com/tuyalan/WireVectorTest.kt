@@ -2,6 +2,8 @@ package com.tuyalan
 
 // TuyaProtocolException and TuyaCryptoException are in this package already.
 
+// TuyaProtocolException and TuyaCryptoException are in this package already.
+
 import com.tuyalan.protocol.TuyaCrypto
 import com.tuyalan.protocol.TuyaFrameCodec
 import com.tuyalan.protocol.TuyaProtocolVersion
