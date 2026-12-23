@@ -7,12 +7,12 @@ Tuya Cloud API request signer.
 This file is NOT the deliverable SDK. It exists so the C# and Kotlin
 implementations can be checked against an independently executable model of
 the same wire format, and so that the shared test vectors in
-``docs/05-test-vectors.md`` / ``tools/test_vectors.json`` are generated from
+The old ``tools/test_vectors.json`` was generated from
 one source of truth rather than typed by hand.
 
 Usage:
     python3 reference_impl.py --selftest
-    python3 reference_impl.py --emit-vectors tools/test_vectors.json
+    python3 reference_impl.py --emit-vectors /tmp/vectors.json
 
 Protocol facts encoded here are documented in docs/01-protocol-3.5.md, which
 cites the public sources they were derived from.

@@ -67,7 +67,48 @@ jobs:
                     :tuya-lan:assembleRelease :sample-app:assembleDebug --no-daemon
 
   # ---------------------------------------------------------
-  # 3. Python Tools Validation
+  # 3. The shared wire vectors
+  # ---------------------------------------------------------
+  # The vector file is the only thing that stops the Kotlin and C# implementations
+  # drifting apart. It is worth nothing if it is missing, empty, or silently edited to
+  # match a bug, so this job checks all three.
+  wire-vectors:
+    name: Shared wire vectors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: The vector file is real
+        run: python3 tools/check_vectors.py
+
+      - name: Install the reference implementation
+        run: pip install -r tools/requirements.txt tinytuya==1.22.0
+
+      # The vectors come from tinytuya. If tinytuya misreads the protocol, the vectors
+      # encode the mistake and both SDKs are made to match it. The repository already
+      # has a second, independently written implementation; comparing the two is the
+      # cheapest available check on the oracle itself.
+      - name: A second implementation agrees with the vectors
+        run: python3 tools/cross_check.py
+
+      - name: Regenerating reproduces the committed file
+        run: |
+          python3 tools/gen_vectors.py /tmp/regenerated.json
+          if ! diff -q vectors/wire_vectors.json /tmp/regenerated.json; then
+            echo "::error::vectors/wire_vectors.json is not what the generator produces."
+            echo "Either regenerate it, or change the generator - never edit the file by hand."
+            diff vectors/wire_vectors.json /tmp/regenerated.json | head -40
+            exit 1
+          fi
+
+  # ---------------------------------------------------------
+  # 4. Python Tools Validation
   # ---------------------------------------------------------
   python-tools:
     name: Python Tools Validation

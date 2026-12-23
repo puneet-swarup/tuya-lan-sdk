@@ -1,0 +1,541 @@
+{
+  "version": 1,
+  "description": "Wire-level cases for the Tuya LAN protocol. Every expected value comes from an implementation that is not in this repository: frames from tinytuya, hashes from Python's hashlib, AES from tinytuya's AESCipher. A case generated from this repository's own code would certify whatever it does, including a bug. Payloads are prepared per the protocol: version header prepended unless the command is exempt, then AES-ECB for 3.3/3.4 or AES-GCM for 3.5.",
+  "sources": {
+    "tinytuya": "tinytuya 1.22.0 - pack_message / AESCipher",
+    "hashlib": "Python 3.12 hashlib / hmac",
+    "reference_impl": "tools/reference_impl.py - a second, independently written implementation. Weaker evidence than tinytuya for the same reason the tinytuya-derived cases are weak, but a disagreement between the two would be a red flag."
+  },
+  "cases": [
+    {
+      "name": "3.3 DP_QUERY, no version header",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 4,
+      "cmd": 10,
+      "key": "0123456789abcdef",
+      "payload_hex": "7b2267774964223a226562303132333435363738396162636465666768696a227d",
+      "expect_frame_hex": "000055aa000000040000000a00000038373c31ba7a18b1bbd8e063fdb8fe4e76b02174601734b32067a7df69e7fdae0303000aeb4ff51d29188f82e4a162a1f639ac91a60000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.3 CONTROL, version header",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 3,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "payload_hex": "7b226465764964223a226562303132333435363738396162636465666768696a222c2274223a313730303030303030302c22647073223a7b2231223a747275657d7d",
+      "expect_frame_hex": "000055aa000000030000000700000068c38301763e07f5118cafa66f85d1bc8f93cdaa9ddbe759a2de1dd3364730e6e7b02174601734b32067a7df69e7fdae03b2068860fe6deff0bde9fdfc2e98273941fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f68e5232b00000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.3 unicode payload",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 3,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "payload_hex": "7b226e616d65223a22e0a4a8e0a4aee0a4b8e0a58de0a4a4e0a587227d",
+      "expect_frame_hex": "000055aa000000030000000700000038c38301763e07f5118cafa66f85d1bc8f4ad5df5376075d2ef41002b349119fca42525c213266e84c1ff5c549e006a9292a8bc2270000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.3 empty payload",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 3,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "payload_hex": "",
+      "expect_frame_hex": "000055aa000000030000000700000018f41fc0d51099156eef8e09e9fb03ac4ec81a27c90000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.4 DP_QUERY, no version header",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "seq": 1,
+      "cmd": 10,
+      "key": "0123456789abcdef",
+      "payload_hex": "7b7d",
+      "expect_frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c2c9bb345d0000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.4 CONTROL, version header and HMAC",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "seq": 2,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "payload_hex": "7b2270726f746f636f6c223a352c2274223a313730303030303030302c2264617461223a7b22647073223a7b2231223a747275657d7d7d",
+      "expect_frame_hex": "000055aa0000000200000007000000744490b05d74be9368c24a038cbaeded8e89ea503e4be494dfe0c010bc6c463c75723ef6aca177a39b03b3e4fb00012c19edd249953145abb3cfa65e18d98cc3bde3d0951b8ab2e031cb512d241494e9995c39437f094d87ac8d5d89582b3a448eaa1b74ee45fdf5d5da96ae19a4c37c100000aa55",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.5 DP_QUERY, no version header",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "seq": 1,
+      "cmd": 10,
+      "key": "0123456789abcdef",
+      "iv_hex": "303132333435363738396162",
+      "payload_hex": "7b7d",
+      "expect_frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009966",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "3.5 CONTROL, version header and GCM",
+      "group": "frame",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "seq": 7,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "iv_hex": "303132333435363738396162",
+      "payload_hex": "7b2270726f746f636f6c223a352c2274223a313730303030303030302c2264617461223a7b22647073223a7b2231223a747275657d7d7d",
+      "expect_frame_hex": "000066990000000000070000000700000062303132333435363738396162516c38fb2e602d89030377e484daa388b4f804071ed4266c08bd4b455bb0afacc1c89937b3bcb9e8301af88cf315f5fd4d93d41b2fbd04b041d2cd2a5e368de1488484bf7454e7c41ae342e420e8fdd0dcaf76db7a7e00009966",
+      "note": "the 15-byte version header is added by the codec, not by the caller"
+    },
+    {
+      "name": "ecb empty, padded",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "plaintext_hex": "",
+      "expect_ciphertext_hex": "377222e061a924c591cd9c27ea163ed4"
+    },
+    {
+      "name": "ecb empty, padded (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "ciphertext_hex": "377222e061a924c591cd9c27ea163ed4",
+      "expect_plaintext_hex": ""
+    },
+    {
+      "name": "ecb one byte, padded",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "plaintext_hex": "61",
+      "expect_ciphertext_hex": "0950013d77ed2905ce50637eca5442ee"
+    },
+    {
+      "name": "ecb one byte, padded (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "ciphertext_hex": "0950013d77ed2905ce50637eca5442ee",
+      "expect_plaintext_hex": "61"
+    },
+    {
+      "name": "ecb fifteen bytes, padded",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "plaintext_hex": "303132333435363738396162636465",
+      "expect_ciphertext_hex": "e858cfb9f5546fae3643faff7ee6e0c1"
+    },
+    {
+      "name": "ecb fifteen bytes, padded (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "ciphertext_hex": "e858cfb9f5546fae3643faff7ee6e0c1",
+      "expect_plaintext_hex": "303132333435363738396162636465"
+    },
+    {
+      "name": "ecb exactly one block",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "plaintext_hex": "30313233343536373839616263646566",
+      "expect_ciphertext_hex": "72727e881edcfd0100a718687909b565377222e061a924c591cd9c27ea163ed4"
+    },
+    {
+      "name": "ecb exactly one block (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "ciphertext_hex": "72727e881edcfd0100a718687909b565377222e061a924c591cd9c27ea163ed4",
+      "expect_plaintext_hex": "30313233343536373839616263646566"
+    },
+    {
+      "name": "ecb one byte over a block",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "plaintext_hex": "3031323334353637383961626364656658",
+      "expect_ciphertext_hex": "72727e881edcfd0100a718687909b565e9d990c7ed1e41c2f780d99ad8b0e905"
+    },
+    {
+      "name": "ecb one byte over a block (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": true,
+      "ciphertext_hex": "72727e881edcfd0100a718687909b565e9d990c7ed1e41c2f780d99ad8b0e905",
+      "expect_plaintext_hex": "3031323334353637383961626364656658"
+    },
+    {
+      "name": "ecb empty, unpadded",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": false,
+      "plaintext_hex": "",
+      "expect_ciphertext_hex": ""
+    },
+    {
+      "name": "ecb exactly one block, unpadded",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_encrypt",
+      "key": "0123456789abcdef",
+      "pad": false,
+      "plaintext_hex": "30313233343536373839616263646566",
+      "expect_ciphertext_hex": "72727e881edcfd0100a718687909b565"
+    },
+    {
+      "name": "ecb exactly one block, unpadded (decrypt)",
+      "group": "crypto",
+      "source": "tinytuya",
+      "operation": "aes_ecb_decrypt",
+      "key": "0123456789abcdef",
+      "pad": false,
+      "ciphertext_hex": "72727e881edcfd0100a718687909b565",
+      "expect_plaintext_hex": "30313233343536373839616263646566"
+    },
+    {
+      "name": "md5 empty",
+      "group": "crypto",
+      "source": "hashlib",
+      "operation": "md5",
+      "input_hex": "",
+      "expect_hex": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "name": "md5 discovery key",
+      "group": "crypto",
+      "source": "hashlib",
+      "operation": "md5",
+      "input_hex": "794741646c6f706f50566c644142666e",
+      "expect_hex": "6c1ec8e2bb9bb59ab50b0daf649b410a"
+    },
+    {
+      "name": "hmac-sha256 frame auth",
+      "group": "crypto",
+      "source": "hashlib",
+      "operation": "hmac_sha256",
+      "key": "fedcba9876543210",
+      "input_hex": "30313233343536373839616263646566",
+      "expect_hex": "e24dcec4ee8c58be4b19988fa8bab348c7cd80093e70dcbdfa03cbf8fa4c75b6"
+    },
+    {
+      "name": "3.3 round-trip, no version header",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 5,
+      "cmd": 10,
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000050000000a00000018751f452427c83950635420ea5405fb639eca9d060000aa55",
+      "expect_payload_hex": "7b2264704964223a5b312c325d7d",
+      "expect_seq": 5,
+      "expect_cmd": 10,
+      "expect_return_code": null
+    },
+    {
+      "name": "3.3 round-trip, with version header",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 6,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000060000000700000038c38301763e07f5118cafa66f85d1bc8f41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f652c82c630000aa55",
+      "expect_payload_hex": "7b22647073223a7b2231223a747275657d7d",
+      "expect_seq": 6,
+      "expect_cmd": 7,
+      "expect_return_code": null
+    },
+    {
+      "name": "3.3 round-trip, return code present",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "seq": 8,
+      "cmd": 8,
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa00000008000000080000003c00000000c38301763e07f5118cafa66f85d1bc8f41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f64bcb40d90000aa55",
+      "expect_payload_hex": "7b22647073223a7b2231223a747275657d7d",
+      "expect_seq": 8,
+      "expect_cmd": 8,
+      "expect_return_code": 0
+    },
+    {
+      "name": "3.4 round-trip with HMAC",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "seq": 2,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa0000000200000007000000644490b05d74be9368c24a038cbaeded8e5f3bda5524a0799954fbbf0a7af779ebbbeb9aeb5a767f2b0b6464013a8bf940828d77d4ddb367eb968875b8e963d95733573bea143542f519dc041f16cd384518c61fc4883588f4a175e14bbf388b210000aa55",
+      "expect_payload_hex": "7b2270726f746f636f6c223a352c2264617461223a7b22647073223a7b2231223a747275657d7d7d",
+      "expect_seq": 2,
+      "expect_cmd": 7,
+      "expect_return_code": null
+    },
+    {
+      "name": "3.4 round-trip, return code present",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "seq": 3,
+      "cmd": 8,
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000030000000800000058000000004490b05d74be9368c24a038cbaeded8e41fb8ef70a70a27b93a7e74ffe75426303000aeb4ff51d29188f82e4a162a1f611c126e5fb49132929afee5d564df6eadd5d529004ef84ada1b3b8bf9dab83600000aa55",
+      "expect_payload_hex": "7b22647073223a7b2231223a747275657d7d",
+      "expect_seq": 3,
+      "expect_cmd": 8,
+      "expect_return_code": 0
+    },
+    {
+      "name": "3.5 round-trip with GCM",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "seq": 7,
+      "cmd": 7,
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000070000000700000053303132333435363738396162516c38fb2e602d89030377e484daa388b4f804071ed4266c08bd4b455bb0bfef8f988c3df8aeeda87308f2dbf340b6b358c39b0570a4096da20e3c3ce7e501f77cf4c1bedf558500009966",
+      "expect_payload_hex": "7b2270726f746f636f6c223a352c2264617461223a7b22647073223a7b2231223a747275657d7d7d",
+      "expect_seq": 7,
+      "expect_cmd": 7,
+      "expect_return_code": null,
+      "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.5 round-trip, no version header",
+      "group": "roundtrip",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "seq": 4,
+      "cmd": 10,
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000040000000a0000001e303132333435363738396162193f018a456c73ad25765792f855eda9fe4600009966",
+      "expect_payload_hex": "7b7d",
+      "expect_seq": 4,
+      "expect_cmd": 10,
+      "expect_return_code": null,
+      "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.4 session key derivation",
+      "group": "session",
+      "source": "reference_impl",
+      "protocol": "3.4",
+      "key": "0123456789abcdef",
+      "client_nonce_hex": "00112233445566778899aabbccddeeff",
+      "device_nonce_hex": "ffeeddccbbaa99887766554433221100",
+      "expect_session_key_hex": "31e27f7c3b91dc3173ef57bf4f693ceb"
+    },
+    {
+      "name": "3.5 session key derivation",
+      "group": "session",
+      "source": "reference_impl",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "client_nonce_hex": "00112233445566778899aabbccddeeff",
+      "device_nonce_hex": "ffeeddccbbaa99887766554433221100",
+      "expect_session_key_hex": "c853f7c07fbaba8f40202692afd43584"
+    },
+    {
+      "name": "3.3 truncated before the header",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa00000001",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 header only, no body",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000018",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 length claims more than is present",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00001000cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 unknown prefix",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "00000000000000010000000a00000018cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 zero length",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000000cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 length smaller than the trailer",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000004cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 corrupted CRC",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000018cb70ddc2a52a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 bad footer",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000018cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa56",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.3 corrupted ciphertext",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000018cb70ddc2a52a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.4 corrupted HMAC",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c236bb345d0000aa55",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.4 bad footer",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c2c9bb345d0000aa56",
+      "expect_rejected": true
+    },
+    {
+      "name": "3.5 corrupted tag",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb774c872035d00009966",
+      "expect_rejected": true,
+      "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.5 bad footer",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009967",
+      "expect_rejected": true,
+      "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.5 truncated before the tag",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f",
+      "expect_rejected": true,
+      "iv_hex": "303132333435363738396162"
+    },
+    {
+      "name": "3.3 well-formed frame",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.3",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000018cb70ddc25a2a2045b4c13084418a9abb33aec34a0000aa55",
+      "expect_rejected": false
+    },
+    {
+      "name": "3.4 well-formed frame",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.4",
+      "key": "0123456789abcdef",
+      "frame_hex": "000055aa000000010000000a00000034cb70ddc25a2a2045b4c13084418a9abb594c4079dab1dda8a9bb4f5f01d789aeb880ddaa96f599b97f4df9c2c9bb345d0000aa55",
+      "expect_rejected": false
+    },
+    {
+      "name": "3.5 well-formed frame",
+      "group": "malformed",
+      "source": "tinytuya",
+      "protocol": "3.5",
+      "key": "0123456789abcdef",
+      "frame_hex": "000066990000000000010000000a0000001e303132333435363738396162193f286f306e49adca33e36eb7743772035d00009966",
+      "expect_rejected": false,
+      "iv_hex": "303132333435363738396162"
+    }
+  ]
+}
